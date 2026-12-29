@@ -332,8 +332,9 @@
       card.querySelector('[data-f="notes"]').textContent = bk.notes || dict.noNotes;
 
       card.querySelectorAll('[data-action]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          DB.updateBookingStatus(bk.id, btn.dataset.action);
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          await DB.updateBookingStatus(bk.id, btn.dataset.action);
           renderBookings();
         });
       });
@@ -402,8 +403,9 @@
       card.querySelector('[data-k="descEn"]').value = srv.descEn;
 
       const saveBtn = card.querySelector('[data-save]');
-      saveBtn.addEventListener('click', () => {
-        DB.updateService(srv.id, {
+      saveBtn.addEventListener('click', async () => {
+        saveBtn.disabled = true;
+        await DB.updateService(srv.id, {
           nameAr: card.querySelector('[data-k="nameAr"]').value.trim() || srv.nameAr,
           nameEn: card.querySelector('[data-k="nameEn"]').value.trim() || srv.nameEn,
           priceEgp: Number(card.querySelector('[data-k="priceEgp"]').value) || 0,
@@ -411,13 +413,15 @@
           descAr: card.querySelector('[data-k="descAr"]').value.trim(),
           descEn: card.querySelector('[data-k="descEn"]').value.trim(),
         });
+        saveBtn.disabled = false;
         showToast(dict.savedMsg);
       });
 
       const delBtn = card.querySelector('[data-del]');
       if (delBtn) {
-        delBtn.addEventListener('click', () => {
-          DB.deleteService(srv.id);
+        delBtn.addEventListener('click', async () => {
+          delBtn.disabled = true;
+          await DB.deleteService(srv.id);
           renderServicesEditor();
           showToast(dict.deletedMsg);
         });
@@ -430,8 +434,9 @@
 
   const addServiceBtn = document.getElementById('addServiceBtn');
   if (addServiceBtn) {
-    addServiceBtn.addEventListener('click', () => {
-      DB.addService({
+    addServiceBtn.addEventListener('click', async () => {
+      addServiceBtn.disabled = true;
+      await DB.addService({
         nameAr: 'ستايل جديد',
         nameEn: 'New Style',
         descAr: 'وصف الخدمة هنا.',
@@ -439,6 +444,7 @@
         priceEgp: 150,
         durationMin: 40,
       });
+      addServiceBtn.disabled = false;
       renderServicesEditor();
       showToast(I18N[currentLang].addedMsg);
     });
@@ -451,7 +457,7 @@
 
   DB.subscribe((type) => {
     if (!isManager()) return;
-    if (type === 'bookings' || type === 'storage') renderBookings();
+    if (type === 'bookings' || type === 'cloud_sync') renderBookings();
   });
 
   document.querySelectorAll('.btn').forEach(bindLiquid);

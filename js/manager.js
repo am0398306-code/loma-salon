@@ -1,0 +1,461 @@
+/* ==========================================================================
+   Loma Salon — Kareem Magdy Manager Dashboard
+   - View & manage ALL 3 barbers' bookings (with per-barber numbering)
+   - Edit all service/style names (AR & EN), prices, durations, & descriptions
+   - Changes sync live to the Guest website immediately
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  const DB = window.LomaDB;
+  if (!DB) return;
+
+  const I18N = {
+    en: {
+      brandName: 'Loma Salon',
+      langBtn: 'عربي',
+      guardTitle: 'Manager Access',
+      guardSub: 'Enter Kareem Magdy manager access code',
+      codeLabel: 'Manager Code',
+      enterBtn: 'Enter',
+      backHome: 'Back to Guest Site',
+      invalidCode: 'Invalid manager code.',
+      mgrTitle: 'Manager Dashboard — Kareem Magdy',
+      mgrSub: (count) => `Full overview — ${count} total booking(s) across all 3 barbers`,
+      guestSiteBtn: 'Guest Site',
+      logoutBtn: 'Sign Out',
+      tabBookings: 'All Bookings',
+      tabServices: 'Edit Styles & Prices',
+      filterAll: 'All Barbers',
+      filterIslam: 'Islam Salah (Loma)',
+      filterOmar: 'Omar Hany',
+      filterMohamed: 'Mohamed Elshahat',
+      emptyInbox: 'No bookings found for this filter.',
+      bookingNum: (barberShort, n) => `${barberShort} #${n}`,
+      subjectTpl: (client, service) => `New Booking — ${client} (${service})`,
+      lblBarber: 'Barber',
+      lblClient: 'Client',
+      lblPhone: 'Phone',
+      lblService: 'Service',
+      lblDate: 'Date',
+      lblTime: 'Time',
+      lblNotes: 'Notes',
+      noNotes: 'None',
+      egp: 'EGP',
+      statusConfirmed: 'Confirmed',
+      statusCompleted: 'Completed',
+      statusCancelled: 'Cancelled',
+      markDone: 'Mark Completed',
+      cancelBtn: 'Cancel Slot',
+      receivedAt: 'Received',
+
+      addServiceBtn: '+ Add New Style / Service',
+      lblNameAr: 'Arabic Name',
+      lblNameEn: 'English Name',
+      lblPrice: 'Price (EGP)',
+      lblDuration: 'Duration (min)',
+      lblDescAr: 'Arabic Description',
+      lblDescEn: 'English Description',
+      saveBtn: 'Save Changes',
+      deleteBtn: 'Delete',
+      savedMsg: 'Saved and updated on the Guest site.',
+      addedMsg: 'New style added.',
+      deletedMsg: 'Style deleted.',
+    },
+    ar: {
+      brandName: 'لوما صالون',
+      langBtn: 'EN',
+      guardTitle: 'دخول المدير',
+      guardSub: 'ادخل كود الإدارة الخاص بـ كريم مجدي',
+      codeLabel: 'كود الإدارة',
+      enterBtn: 'دخول',
+      backHome: 'الرجوع للموقع',
+      invalidCode: 'كود الإدارة غير صحيح.',
+      mgrTitle: 'لوحة الإدارة — كريم مجدي',
+      mgrSub: (count) => `إجمالي الحجوزات عند الـ 3 حلاقين: ${count}`,
+      guestSiteBtn: 'صفحة العملاء',
+      logoutBtn: 'تسجيل خروج',
+      tabBookings: 'كل الحجوزات',
+      tabServices: 'تعديل الخدمات والأسعار',
+      filterAll: 'الكل',
+      filterIslam: 'إسلام صلاح (لوما)',
+      filterOmar: 'عمر هاني',
+      filterMohamed: 'محمد الشحات',
+      emptyInbox: 'مفيش حجوزات في الفلتر ده حالياً.',
+      bookingNum: (barberShort, n) => `${barberShort} #${n}`,
+      subjectTpl: (client, service) => `رسالة حجز — ${client} (${service})`,
+      lblBarber: 'الحلاق',
+      lblClient: 'العميل',
+      lblPhone: 'الموبايل',
+      lblService: 'الخدمة',
+      lblDate: 'اليوم',
+      lblTime: 'الساعة',
+      lblNotes: 'ملاحظات',
+      noNotes: 'لا توجد ملاحظات',
+      egp: 'ج.م',
+      statusConfirmed: 'مؤكد',
+      statusCompleted: 'مكتمل',
+      statusCancelled: 'ملغي',
+      markDone: 'تمت الحلاقة',
+      cancelBtn: 'إلغاء الميعاد',
+      receivedAt: 'وقت الحجز',
+
+      addServiceBtn: '+ إضافة خدمة / ستايل جديد',
+      lblNameAr: 'الاسم بالعربي',
+      lblNameEn: 'الاسم بالإنجليزي',
+      lblPrice: 'السعر (ج.م)',
+      lblDuration: 'المدة (دقيقة)',
+      lblDescAr: 'الوصف بالعربي',
+      lblDescEn: 'الوصف بالإنجليزي',
+      saveBtn: 'حفظ التعديلات',
+      deleteBtn: 'حذف',
+      savedMsg: 'تم الحفظ والتحديث مباشرة على موقع العملاء.',
+      addedMsg: 'تمت إضافة خدمة جديدة.',
+      deletedMsg: 'تم حذف الخدمة.',
+    },
+  };
+
+  let currentLang = localStorage.getItem('loma_v3_lang') || 'ar';
+  let currentTheme = localStorage.getItem('loma_v3_theme') || 'light';
+  let activeFilter = 'all';
+
+  function clamp(v, min, max) { return Math.min(Math.max(v, min), max); }
+  function bindLiquid(btn) {
+    if (!btn || btn.dataset.waveBound) return;
+    btn.dataset.waveBound = '1';
+    const setOrigin = (e) => {
+      const r = btn.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      btn.style.setProperty('--wave-x', `${clamp(((e.clientX - r.left) / r.width) * 100, 0, 100).toFixed(1)}%`);
+      btn.style.setProperty('--wave-y', `${clamp(((e.clientY - r.top) / r.height) * 100, 0, 100).toFixed(1)}%`);
+    };
+    btn.addEventListener('pointerenter', setOrigin);
+    btn.addEventListener('pointerdown', (e) => {
+      setOrigin(e);
+      btn.classList.add('is-filling');
+      window.setTimeout(() => btn.classList.remove('is-filling'), 650);
+    });
+  }
+
+  function isManager() {
+    const s = DB.getStaffSession();
+    return Boolean(s && s.role === 'manager');
+  }
+
+  const guardEl = document.getElementById('managerGuard');
+  const guardForm = document.getElementById('mgrGuardForm');
+  const guardInput = document.getElementById('mgrCodeInput');
+  const guardError = document.getElementById('mgrGuardError');
+
+  function checkAuth() {
+    if (isManager()) {
+      guardEl?.classList.remove('is-open');
+      guardEl?.setAttribute('aria-hidden', 'true');
+      return true;
+    }
+    guardEl?.classList.add('is-open');
+    guardEl?.setAttribute('aria-hidden', 'false');
+    return false;
+  }
+
+  if (guardForm) {
+    guardForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const staff = DB.verifyStaffCode(guardInput?.value || '');
+      if (!staff || staff.role !== 'manager') {
+        if (guardError) guardError.textContent = I18N[currentLang].invalidCode;
+        return;
+      }
+      if (guardError) guardError.textContent = '';
+      checkAuth();
+      renderAll();
+    });
+  }
+
+  const langToggle = document.getElementById('langToggle');
+  const themeToggle = document.getElementById('themeToggle');
+  const logoutBtn = document.getElementById('logoutBtn');
+
+  function applyTheme(theme) {
+    currentTheme = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', currentTheme);
+    localStorage.setItem('loma_v3_theme', currentTheme);
+  }
+
+  function applyLanguage(lang) {
+    currentLang = lang === 'en' ? 'en' : 'ar';
+    const dict = I18N[currentLang];
+    document.documentElement.setAttribute('lang', currentLang);
+    document.documentElement.setAttribute('dir', currentLang === 'ar' ? 'rtl' : 'ltr');
+    localStorage.setItem('loma_v3_lang', currentLang);
+
+    if (langToggle) langToggle.textContent = dict.langBtn;
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const k = el.getAttribute('data-i18n');
+      if (typeof dict[k] === 'string') el.textContent = dict[k];
+    });
+
+    renderAll();
+  }
+
+  if (langToggle) langToggle.addEventListener('click', () => applyLanguage(currentLang === 'ar' ? 'en' : 'ar'));
+  if (themeToggle) themeToggle.addEventListener('click', () => applyTheme(currentTheme === 'light' ? 'dark' : 'light'));
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+      DB.clearStaffSession();
+      window.location.href = 'index.html';
+    });
+  }
+
+  // Tabs
+  const tabBookings = document.getElementById('tabBookings');
+  const tabServices = document.getElementById('tabServices');
+  const panelBookings = document.getElementById('panelBookings');
+  const panelServices = document.getElementById('panelServices');
+
+  function switchTab(tab) {
+    const isBookings = tab === 'bookings';
+    tabBookings?.classList.toggle('is-active', isBookings);
+    tabServices?.classList.toggle('is-active', !isBookings);
+    if (panelBookings) panelBookings.hidden = !isBookings;
+    if (panelServices) panelServices.hidden = isBookings;
+  }
+
+  tabBookings?.addEventListener('click', () => switchTab('bookings'));
+  tabServices?.addEventListener('click', () => switchTab('services'));
+
+  // Barber Filter Pills
+  document.querySelectorAll('#barberFilters [data-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeFilter = btn.dataset.filter;
+      document.querySelectorAll('#barberFilters [data-filter]').forEach((b) => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      renderBookings();
+    });
+  });
+
+  function formatStatus(status, dict) {
+    if (status === 'completed') return dict.statusCompleted;
+    if (status === 'cancelled') return dict.statusCancelled;
+    return dict.statusConfirmed;
+  }
+
+  function renderBookings() {
+    const dict = I18N[currentLang];
+    const isAr = currentLang === 'ar';
+    const allBookings = DB.getBookings();
+    const filtered = activeFilter === 'all'
+      ? allBookings
+      : allBookings.filter((b) => b.barberId === activeFilter);
+
+    const subEl = document.getElementById('mgrSubtitle');
+    if (subEl) subEl.textContent = dict.mgrSub(allBookings.length);
+
+    const listEl = document.getElementById('mgrInboxList');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'inbox-empty';
+      empty.textContent = dict.emptyInbox;
+      listEl.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach((bk) => {
+      const staff = DB.STAFF[bk.barberId] || { shortAr: bk.barberNameAr, shortEn: bk.barberNameEn };
+      const barberShort = isAr ? staff.shortAr : staff.shortEn;
+      const barberFull = isAr ? bk.barberNameAr : bk.barberNameEn;
+      const srvName = isAr ? bk.serviceNameAr : bk.serviceNameEn;
+      const createdStr = new Date(bk.createdAt).toLocaleString(isAr ? 'ar-EG' : 'en-US', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      });
+
+      const card = document.createElement('article');
+      card.className = 'inbox-card';
+      card.innerHTML = `
+        <div class="inbox-card__top">
+          <div class="inbox-card__subject">
+            <span class="inbox-card__num">${dict.bookingNum(barberShort, bk.barberBookingNumber)}</span>
+            <h2 class="inbox-card__title"></h2>
+          </div>
+          <span class="inbox-card__status">${formatStatus(bk.status, dict)}</span>
+        </div>
+        <div class="inbox-card__body">
+          <div class="inbox-field">
+            <span class="inbox-field__label">${dict.lblBarber}</span>
+            <span class="inbox-field__val" data-f="barber"></span>
+          </div>
+          <div class="inbox-field">
+            <span class="inbox-field__label">${dict.lblClient}</span>
+            <span class="inbox-field__val" data-f="client"></span>
+          </div>
+          <div class="inbox-field">
+            <span class="inbox-field__label">${dict.lblPhone}</span>
+            <a class="inbox-field__val" dir="ltr" data-f="phone"></a>
+          </div>
+          <div class="inbox-field">
+            <span class="inbox-field__label">${dict.lblService}</span>
+            <span class="inbox-field__val" data-f="service"></span>
+          </div>
+          <div class="inbox-field">
+            <span class="inbox-field__label">${dict.lblDate}</span>
+            <span class="inbox-field__val" dir="ltr">${bk.date}</span>
+          </div>
+          <div class="inbox-field">
+            <span class="inbox-field__label">${dict.lblTime}</span>
+            <span class="inbox-field__val" dir="ltr">${bk.time} (${bk.priceEgp} ${dict.egp})</span>
+          </div>
+        </div>
+        <div class="inbox-card__notes">
+          <strong>${dict.lblNotes}:</strong> <span data-f="notes"></span>
+        </div>
+        <div class="inbox-card__foot">
+          <span class="inbox-card__time">${dict.receivedAt}: ${createdStr}</span>
+          <div class="inbox-card__btns">
+            ${bk.status === 'confirmed' ? `<button type="button" class="btn btn--primary btn--sm" data-action="completed"><span>${dict.markDone}</span></button>` : ''}
+            ${bk.status === 'confirmed' ? `<button type="button" class="btn btn--outline btn--sm" data-action="cancelled"><span>${dict.cancelBtn}</span></button>` : ''}
+          </div>
+        </div>
+      `;
+
+      card.querySelector('.inbox-card__title').textContent = dict.subjectTpl(bk.clientName, srvName);
+      card.querySelector('[data-f="barber"]').textContent = barberFull;
+      card.querySelector('[data-f="client"]').textContent = bk.clientName;
+      const phoneEl = card.querySelector('[data-f="phone"]');
+      phoneEl.textContent = bk.clientPhone;
+      phoneEl.href = `tel:${bk.clientPhone}`;
+      card.querySelector('[data-f="service"]').textContent = srvName;
+      card.querySelector('[data-f="notes"]').textContent = bk.notes || dict.noNotes;
+
+      card.querySelectorAll('[data-action]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          DB.updateBookingStatus(bk.id, btn.dataset.action);
+          renderBookings();
+        });
+      });
+      card.querySelectorAll('.btn').forEach(bindLiquid);
+      listEl.appendChild(card);
+    });
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('mgrToast');
+    if (!toast) return;
+    toast.textContent = msg;
+    window.setTimeout(() => {
+      if (toast.textContent === msg) toast.textContent = '';
+    }, 3200);
+  }
+
+  function renderServicesEditor() {
+    const dict = I18N[currentLang];
+    const container = document.getElementById('mgrServicesList');
+    if (!container) return;
+    const services = DB.getServices();
+    container.innerHTML = '';
+
+    services.forEach((srv) => {
+      const card = document.createElement('div');
+      card.className = 'mgr-service-card';
+      card.innerHTML = `
+        <div class="mgr-service-grid">
+          <div class="form-group">
+            <label>${dict.lblNameAr}</label>
+            <input type="text" data-k="nameAr" />
+          </div>
+          <div class="form-group">
+            <label>${dict.lblNameEn}</label>
+            <input type="text" data-k="nameEn" dir="ltr" />
+          </div>
+          <div class="form-group">
+            <label>${dict.lblPrice}</label>
+            <input type="number" min="0" step="10" data-k="priceEgp" dir="ltr" />
+          </div>
+          <div class="form-group">
+            <label>${dict.lblDuration}</label>
+            <input type="number" min="10" step="5" data-k="durationMin" dir="ltr" />
+          </div>
+          <div class="form-group">
+            <label>${dict.lblDescAr}</label>
+            <textarea rows="2" data-k="descAr"></textarea>
+          </div>
+          <div class="form-group">
+            <label>${dict.lblDescEn}</label>
+            <textarea rows="2" data-k="descEn" dir="ltr"></textarea>
+          </div>
+        </div>
+        <div class="mgr-service-actions">
+          <button type="button" class="btn btn--primary btn--sm" data-save><span>${dict.saveBtn}</span></button>
+          ${services.length > 1 ? `<button type="button" class="btn btn--outline btn--sm" data-del><span>${dict.deleteBtn}</span></button>` : ''}
+        </div>
+      `;
+
+      card.querySelector('[data-k="nameAr"]').value = srv.nameAr;
+      card.querySelector('[data-k="nameEn"]').value = srv.nameEn;
+      card.querySelector('[data-k="priceEgp"]').value = srv.priceEgp;
+      card.querySelector('[data-k="durationMin"]').value = srv.durationMin;
+      card.querySelector('[data-k="descAr"]').value = srv.descAr;
+      card.querySelector('[data-k="descEn"]').value = srv.descEn;
+
+      const saveBtn = card.querySelector('[data-save]');
+      saveBtn.addEventListener('click', () => {
+        DB.updateService(srv.id, {
+          nameAr: card.querySelector('[data-k="nameAr"]').value.trim() || srv.nameAr,
+          nameEn: card.querySelector('[data-k="nameEn"]').value.trim() || srv.nameEn,
+          priceEgp: Number(card.querySelector('[data-k="priceEgp"]').value) || 0,
+          durationMin: Number(card.querySelector('[data-k="durationMin"]').value) || 30,
+          descAr: card.querySelector('[data-k="descAr"]').value.trim(),
+          descEn: card.querySelector('[data-k="descEn"]').value.trim(),
+        });
+        showToast(dict.savedMsg);
+      });
+
+      const delBtn = card.querySelector('[data-del]');
+      if (delBtn) {
+        delBtn.addEventListener('click', () => {
+          DB.deleteService(srv.id);
+          renderServicesEditor();
+          showToast(dict.deletedMsg);
+        });
+      }
+
+      card.querySelectorAll('.btn').forEach(bindLiquid);
+      container.appendChild(card);
+    });
+  }
+
+  const addServiceBtn = document.getElementById('addServiceBtn');
+  if (addServiceBtn) {
+    addServiceBtn.addEventListener('click', () => {
+      DB.addService({
+        nameAr: 'ستايل جديد',
+        nameEn: 'New Style',
+        descAr: 'وصف الخدمة هنا.',
+        descEn: 'Service description here.',
+        priceEgp: 150,
+        durationMin: 40,
+      });
+      renderServicesEditor();
+      showToast(I18N[currentLang].addedMsg);
+    });
+  }
+
+  function renderAll() {
+    renderBookings();
+    renderServicesEditor();
+  }
+
+  DB.subscribe((type) => {
+    if (!isManager()) return;
+    if (type === 'bookings' || type === 'storage') renderBookings();
+  });
+
+  document.querySelectorAll('.btn').forEach(bindLiquid);
+  applyTheme(currentTheme);
+  applyLanguage(currentLang);
+  checkAuth();
+})();

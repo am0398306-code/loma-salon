@@ -113,7 +113,9 @@
       lblNotes: 'Notes (optional)',
       phNotes: 'Any preference for your haircut or beard',
       confirmBtn: 'Confirm Reservation',
+      sendingBtn: 'Booking...',
       errMissing: 'Please enter your name, phone number, and preferred date.',
+      errNetwork: 'Connection issue. Please check your internet and try again.',
       errSlotTaken: (barberName) => `This time is already booked with ${barberName}. Please choose another time.`,
       errAllTaken: 'All barbers are booked at this time. Please choose another time.',
       successTitle: 'Appointment Confirmed',
@@ -222,7 +224,9 @@
       lblNotes: 'ملاحظات (اختياري)',
       phNotes: 'أي ملاحظة خاصة بالقصة أو الدقن',
       confirmBtn: 'تأكيد الحجز',
+      sendingBtn: 'جاري الحجز...',
       errMissing: 'من فضلك اكتب الاسم ورقم الموبايل واختار اليوم.',
+      errNetwork: 'في مشكلة في الاتصال بالإنترنت. حاول تاني.',
       errSlotTaken: (barberName) => `الميعاد ده محجوز بالفعل عند ${barberName}، اختار ميعاد تاني.`,
       errAllTaken: 'كل الحلاقين محجوزين في الساعة دي، اختار ميعاد تاني.',
       successTitle: 'تم تأكيد الحجز',
@@ -798,7 +802,7 @@
   });
 
   if (bookingForm) {
-    bookingForm.addEventListener('submit', (e) => {
+    bookingForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!DB) return;
       const dict = I18N[currentLang];
@@ -817,7 +821,12 @@
         return;
       }
 
-      const result = DB.createBooking({
+      const submitBtn = bookingForm.querySelector('button[type="submit"]');
+      const submitSpan = submitBtn ? submitBtn.querySelector('span') : null;
+      if (submitBtn) submitBtn.disabled = true;
+      if (submitSpan) submitSpan.textContent = dict.sendingBtn;
+
+      const result = await DB.createBooking({
         barberId,
         serviceId,
         date,
@@ -827,6 +836,9 @@
         notes,
       });
 
+      if (submitBtn) submitBtn.disabled = false;
+      if (submitSpan) submitSpan.textContent = dict.confirmBtn;
+
       if (!result.ok) {
         if (result.error === 'ALL_TAKEN') {
           if (bookingError) bookingError.textContent = dict.errAllTaken;
@@ -834,6 +846,8 @@
           const staff = DB.STAFF[result.barberId];
           const bName = currentLang === 'ar' ? staff.nameAr : staff.nameEn;
           if (bookingError) bookingError.textContent = dict.errSlotTaken(bName);
+        } else {
+          if (bookingError) bookingError.textContent = dict.errNetwork;
         }
         renderAvailableTimeSlots();
         return;

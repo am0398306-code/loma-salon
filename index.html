@@ -56,7 +56,7 @@
       <form class="gate-code-form" id="gateCodeForm" hidden novalidate>
         <div class="form-group">
           <label for="staffCodeInput" data-i18n="gateCodeLabel">Enter your access code</label>
-          <input type="password" id="staffCodeInput" autocomplete="off" placeholder="e.g. LOMA-101" data-i18n-placeholder="gateCodePh" required />
+          <input type="password" id="staffCodeInput" autocomplete="off" required />
         </div>
         <p class="form-error" id="gateError" role="alert"></p>
         <div class="gate-code-actions">
@@ -383,7 +383,7 @@
                 <span class="btn__roll-text" aria-hidden="true" data-i18n="visitCta">Book Now</span>
               </span>
             </button>
-            <a href="https://wa.me/201000000000?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%20%D9%84%D9%88%D9%85%D8%A7%20%D8%B5%D8%A7%D9%84%D9%88%D9%86%D8%8C%20%D8%B9%D8%A7%D9%88%D8%B2%20%D8%A3%D8%B3%D8%AA%D9%81%D8%B3%D8%B1%20%D8%B9%D9%86%20%D8%AD%D8%AC%D8%B2%20%D9%85%D9%8A%D8%B9%D8%A7%D8%AF" target="_blank" rel="noopener noreferrer" class="btn btn--outline btn--lg btn--whatsapp-inline magnetic">
+            <a href="https://wa.me/201000000000" target="_blank" rel="noopener noreferrer" class="btn btn--outline btn--lg btn--whatsapp-inline magnetic">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
               </svg>
@@ -414,7 +414,7 @@
   </main>
 
   <!-- Floating Curved WhatsApp Button (Guest Site Only) -->
-  <a href="https://wa.me/201000000000?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%20%D9%84%D9%88%D9%85%D8%A7%20%D8%B5%D8%A7%D9%84%D9%88%D9%86%D8%8C%20%D8%B9%D8%A7%D9%88%D8%B2%20%D8%A3%D8%AD%D8%AC%D8%B2%20%D9%85%D9%8A%D8%B9%D8%A7%D8%AF" target="_blank" rel="noopener noreferrer" class="whatsapp-fab btn btn--primary" aria-label="WhatsApp Loma Salon">
+  <a href="https://wa.me/201000000000" target="_blank" rel="noopener noreferrer" class="whatsapp-fab btn btn--primary" aria-label="WhatsApp Loma Salon">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
     </svg>
@@ -512,6 +512,13 @@
         <h3 data-i18n="successTitle">Appointment Confirmed</h3>
         <p id="bookingSummary"></p>
         <p class="booking-success__note" data-i18n="successNote">Al-Zarayir, next to Al-Huda Mosque, Suez. Please arrive 5 minutes before your time.</p>
+        <p class="booking-success__note" data-i18n="cancelHint">If you want to cancel your booking, message the salon on WhatsApp.</p>
+        <a href="https://wa.me/201000000000" target="_blank" rel="noopener noreferrer" class="btn btn--outline btn--full btn--whatsapp-inline">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+          </svg>
+          <span data-i18n="whatsappBtn">WhatsApp Salon</span>
+        </a>
         <button type="button" class="btn btn--primary btn--full" id="bookingReset">
           <span data-i18n="bookAnother">Book Another Time</span>
         </button>

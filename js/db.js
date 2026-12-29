@@ -1,17 +1,20 @@
 /* ==========================================================================
-   Loma Salon — Unified Database Layer (Bookings, Slot Locking, Services CRUD,
-   Per-Barber Numbering, Staff Access Codes)
-   - Instant live sync across tabs via localStorage + BroadcastChannel
-   - Ready for Firebase Firestore REST/SDK when LOMA_FIREBASE_CONFIG is filled
+   Loma Salon — Live Cloud Database Layer (Supabase PostgreSQL)
+   - Syncs bookings & services live across ALL phones, browsers, and devices
+   - Bulletproof Postgres unique index prevents double-booking (barber + date + time)
+   - Atomic Postgres trigger assigns sequential per-barber booking numbers (#1, #2...)
+   - Keeps instant local cache + BroadcastChannel for zero-flicker UI
    ========================================================================== */
 
 (function (global) {
   'use strict';
 
+  const SUPABASE_URL = 'https://puvpypytenkenbltdchi.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_y3THAeKUTkORtd8F4NRY_A_aPUQHh1j';
+
   const STORAGE_KEYS = {
-    SERVICES: 'loma_db_services_v1',
-    BOOKINGS: 'loma_db_bookings_v1',
-    COUNTERS: 'loma_db_counters_v1',
+    SERVICES: 'loma_cloud_services_cache_v2',
+    BOOKINGS: 'loma_cloud_bookings_cache_v2',
     SESSION: 'loma_staff_session_v1',
     ROLE_CHOSEN: 'loma_role_chosen_v1',
   };
@@ -79,6 +82,7 @@
       durationMin: 45,
       priceEgp: 180,
       image: 'assets/images/service-haircut.jpg',
+      sortOrder: 1,
     },
     {
       id: 'srv-2',
@@ -89,6 +93,7 @@
       durationMin: 50,
       priceEgp: 200,
       image: 'assets/images/hero-light.jpg',
+      sortOrder: 2,
     },
     {
       id: 'srv-3',
@@ -99,6 +104,7 @@
       durationMin: 30,
       priceEgp: 100,
       image: 'assets/images/service-beard.jpg',
+      sortOrder: 3,
     },
     {
       id: 'srv-4',
@@ -109,6 +115,7 @@
       durationMin: 40,
       priceEgp: 150,
       image: 'assets/images/service-beard.jpg',
+      sortOrder: 4,
     },
     {
       id: 'srv-5',
@@ -119,12 +126,37 @@
       durationMin: 75,
       priceEgp: 280,
       image: 'assets/images/space-light.jpg',
+      sortOrder: 5,
     },
   ];
 
-  // Cross-tab live sync channel
-  const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('loma_salon_sync') : null;
+  /* ------------------------------------------------------------------------
+     In-Memory State + Local Cache + Cross-Tab BroadcastChannel
+     ------------------------------------------------------------------------ */
+  const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('loma_salon_sync_v2') : null;
   const listeners = new Set();
+
+  function readCache(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function writeCache(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (_) {}
+  }
+
+  let servicesCache = readCache(STORAGE_KEYS.SERVICES, DEFAULT_SERVICES);
+  if (!Array.isArray(servicesCache) || servicesCache.length === 0) {
+    servicesCache = DEFAULT_SERVICES.slice();
+  }
+  let bookingsCache = readCache(STORAGE_KEYS.BOOKINGS, []);
+  if (!Array.isArray(bookingsCache)) bookingsCache = [];
 
   function notifyChange(type) {
     listeners.forEach((fn) => {
@@ -137,130 +169,220 @@
 
   if (channel) {
     channel.addEventListener('message', (ev) => {
+      servicesCache = readCache(STORAGE_KEYS.SERVICES, servicesCache);
+      bookingsCache = readCache(STORAGE_KEYS.BOOKINGS, bookingsCache);
       listeners.forEach((fn) => {
         try { fn(ev.data?.type || 'sync'); } catch (_) {}
       });
     });
   }
 
-  window.addEventListener('storage', (ev) => {
-    if (Object.values(STORAGE_KEYS).includes(ev.key)) {
-      listeners.forEach((fn) => {
-        try { fn('storage'); } catch (_) {}
+  /* ------------------------------------------------------------------------
+     Supabase REST API Helper & Row Mappers
+     ------------------------------------------------------------------------ */
+  async function sbFetch(path, options = {}) {
+    const headers = Object.assign(
+      {
+        apikey: SUPABASE_KEY,
+        'Content-Type': 'application/json',
+      },
+      options.headers || {}
+    );
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+      ...options,
+      headers,
+    });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  function mapServiceFromRow(r) {
+    return {
+      id: r.id,
+      nameEn: r.name_en,
+      nameAr: r.name_ar,
+      descEn: r.desc_en || '',
+      descAr: r.desc_ar || '',
+      durationMin: Number(r.duration_min) || 45,
+      priceEgp: Number(r.price_egp) || 0,
+      image: r.image || 'assets/images/service-haircut.jpg',
+      sortOrder: Number(r.sort_order) || 0,
+    };
+  }
+
+  function mapBookingFromRow(r) {
+    return {
+      id: r.id,
+      barberId: r.barber_id,
+      barberNameEn: r.barber_name_en,
+      barberNameAr: r.barber_name_ar,
+      barberBookingNumber: Number(r.barber_booking_number) || 1,
+      serviceId: r.service_id,
+      serviceNameEn: r.service_name_en,
+      serviceNameAr: r.service_name_ar,
+      priceEgp: Number(r.price_egp) || 0,
+      durationMin: Number(r.duration_min) || 45,
+      date: r.booking_date,
+      time: r.booking_time,
+      clientName: r.client_name,
+      clientPhone: r.client_phone,
+      notes: r.notes || '',
+      status: r.status || 'confirmed',
+      createdAt: r.created_at ? new Date(r.created_at).getTime() : Date.now(),
+    };
+  }
+
+  /* ------------------------------------------------------------------------
+     Cloud Sync (Services + Bookings)
+     ------------------------------------------------------------------------ */
+  let syncInFlight = null;
+
+  async function syncServices() {
+    try {
+      const res = await sbFetch('services?select=*&order=sort_order.asc,created_at.asc');
+      if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
+        servicesCache = res.data.map(mapServiceFromRow);
+        writeCache(STORAGE_KEYS.SERVICES, servicesCache);
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  async function syncBookings() {
+    try {
+      const res = await sbFetch('bookings?select=*&order=created_at.desc');
+      if (res.ok && Array.isArray(res.data)) {
+        bookingsCache = res.data.map(mapBookingFromRow);
+        writeCache(STORAGE_KEYS.BOOKINGS, bookingsCache);
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  async function syncAll() {
+    if (syncInFlight) return syncInFlight;
+    syncInFlight = Promise.all([syncServices(), syncBookings()])
+      .then(() => {
+        notifyChange('cloud_sync');
+      })
+      .finally(() => {
+        syncInFlight = null;
       });
-    }
+    return syncInFlight;
+  }
+
+  // Initial sync + periodic live refresh (every 5s while tab is visible)
+  syncAll();
+  window.setInterval(() => {
+    if (!document.hidden) syncAll();
+  }, 5000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncAll();
   });
 
-  function readJSON(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) return fallback;
-      return JSON.parse(raw);
-    } catch (_) {
-      return fallback;
-    }
-  }
-
-  function writeJSON(key, value) {
-    localStorage.setItem(key, JSON.stringify(value));
-  }
-
   /* ------------------------------------------------------------------------
-     Services CRUD (Editable by Kareem the Manager)
+     Services CRUD (Live to Supabase — Editable by Kareem the Manager)
      ------------------------------------------------------------------------ */
   function getServices() {
-    const stored = readJSON(STORAGE_KEYS.SERVICES, null);
-    if (!Array.isArray(stored) || stored.length === 0) {
-      writeJSON(STORAGE_KEYS.SERVICES, DEFAULT_SERVICES);
-      return DEFAULT_SERVICES.map((s) => ({ ...s }));
+    return servicesCache.slice();
+  }
+
+  async function updateService(id, patch) {
+    const rowPatch = {};
+    if (patch.nameEn !== undefined) rowPatch.name_en = patch.nameEn;
+    if (patch.nameAr !== undefined) rowPatch.name_ar = patch.nameAr;
+    if (patch.descEn !== undefined) rowPatch.desc_en = patch.descEn;
+    if (patch.descAr !== undefined) rowPatch.desc_ar = patch.descAr;
+    if (patch.durationMin !== undefined) rowPatch.duration_min = Number(patch.durationMin) || 30;
+    if (patch.priceEgp !== undefined) rowPatch.price_egp = Number(patch.priceEgp) || 0;
+
+    const res = await sbFetch(`services?id=eq.${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify(rowPatch),
+    });
+
+    if (res.ok && Array.isArray(res.data) && res.data[0]) {
+      const updated = mapServiceFromRow(res.data[0]);
+      servicesCache = servicesCache.map((s) => (s.id === id ? updated : s));
+      writeCache(STORAGE_KEYS.SERVICES, servicesCache);
+      notifyChange('services');
+      return updated;
     }
-    return stored;
+    return null;
   }
 
-  function saveServices(services) {
-    writeJSON(STORAGE_KEYS.SERVICES, services);
-    notifyChange('services');
-  }
-
-  function updateService(id, patch) {
-    const list = getServices();
-    const idx = list.findIndex((s) => s.id === id);
-    if (idx === -1) return null;
-    list[idx] = { ...list[idx], ...patch };
-    saveServices(list);
-    return list[idx];
-  }
-
-  function addService(service) {
-    const list = getServices();
-    const item = {
+  async function addService(service) {
+    const newRow = {
       id: 'srv-' + Date.now(),
-      nameEn: service.nameEn || 'New Style',
-      nameAr: service.nameAr || 'خدمة جديدة',
-      descEn: service.descEn || '',
-      descAr: service.descAr || '',
-      durationMin: Number(service.durationMin) || 45,
-      priceEgp: Number(service.priceEgp) || 150,
+      name_en: service.nameEn || 'New Style',
+      name_ar: service.nameAr || 'خدمة جديدة',
+      desc_en: service.descEn || '',
+      desc_ar: service.descAr || '',
+      duration_min: Number(service.durationMin) || 40,
+      price_egp: Number(service.priceEgp) || 150,
       image: service.image || 'assets/images/service-haircut.jpg',
+      sort_order: servicesCache.length + 1,
     };
-    list.push(item);
-    saveServices(list);
-    return item;
+
+    const res = await sbFetch('services', {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify(newRow),
+    });
+
+    if (res.ok && Array.isArray(res.data) && res.data[0]) {
+      const created = mapServiceFromRow(res.data[0]);
+      servicesCache.push(created);
+      writeCache(STORAGE_KEYS.SERVICES, servicesCache);
+      notifyChange('services');
+      return created;
+    }
+    return null;
   }
 
-  function deleteService(id) {
-    const list = getServices().filter((s) => s.id !== id);
-    if (list.length === 0) return false;
-    saveServices(list);
-    return true;
-  }
-
-  function resetServicesToDefault() {
-    saveServices(DEFAULT_SERVICES.map((s) => ({ ...s })));
+  async function deleteService(id) {
+    if (servicesCache.length <= 1) return false;
+    const res = await sbFetch(`services?id=eq.${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (res.ok) {
+      servicesCache = servicesCache.filter((s) => s.id !== id);
+      writeCache(STORAGE_KEYS.SERVICES, servicesCache);
+      notifyChange('services');
+      return true;
+    }
+    return false;
   }
 
   /* ------------------------------------------------------------------------
-     Bookings & Per-Barber Numbering & Strict Double-Booking Prevention
+     Bookings CRUD (Live to Supabase + Postgres Unique Slot Lock + Atomic #N)
      ------------------------------------------------------------------------ */
   function getBookings() {
-    return readJSON(STORAGE_KEYS.BOOKINGS, []);
+    return bookingsCache.slice();
   }
 
   function getBookingsByBarber(barberId) {
-    return getBookings()
+    return bookingsCache
       .filter((b) => b.barberId === barberId)
       .sort((a, b) => b.createdAt - a.createdAt);
   }
 
-  function getBookedSlots(barberId, date) {
-    if (!barberId || !date) return [];
-    return getBookings()
-      .filter((b) => b.barberId === barberId && b.date === date && b.status !== 'cancelled')
-      .map((b) => b.time);
-  }
-
   function isSlotTaken(barberId, date, time) {
-    return getBookings().some(
+    return bookingsCache.some(
       (b) => b.barberId === barberId && b.date === date && b.time === time && b.status !== 'cancelled'
     );
   }
 
-  function nextBarberBookingNumber(barberId) {
-    const counters = readJSON(STORAGE_KEYS.COUNTERS, {});
-    const existingMax = getBookings()
-      .filter((b) => b.barberId === barberId)
-      .reduce((max, b) => Math.max(max, Number(b.barberBookingNumber) || 0), 0);
-    const current = Math.max(Number(counters[barberId]) || 0, existingMax);
-    const next = current + 1;
-    counters[barberId] = next;
-    writeJSON(STORAGE_KEYS.COUNTERS, counters);
-    return next;
-  }
+  async function createBooking({ barberId, serviceId, date, time, clientName, clientPhone, notes }) {
+    // Refresh bookings from cloud first so slot check is 100% up to date
+    await syncBookings();
 
-  function createBooking({ barberId, serviceId, date, time, clientName, clientPhone, notes }) {
     let resolvedBarberId = barberId;
-
-    // If guest chose "any", pick the first barber free at that date + time
     if (resolvedBarberId === 'any') {
       const freeBarber = BARBER_IDS.find((id) => !isSlotTaken(id, date, time));
       if (!freeBarber) {
@@ -273,51 +395,70 @@
       return { ok: false, error: 'INVALID_BARBER' };
     }
 
-    // Strict double-booking check per barber + date + time
     if (isSlotTaken(resolvedBarberId, date, time)) {
       return { ok: false, error: 'SLOT_TAKEN', barberId: resolvedBarberId };
     }
 
-    const services = getServices();
-    const srv = services.find((s) => s.id === serviceId) || services[0];
+    const srv = servicesCache.find((s) => s.id === serviceId) || servicesCache[0];
     const barber = STAFF[resolvedBarberId];
-    const barberBookingNumber = nextBarberBookingNumber(resolvedBarberId);
 
-    const booking = {
-      id: 'bk-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-      barberId: resolvedBarberId,
-      barberNameEn: barber.nameEn,
-      barberNameAr: barber.nameAr,
-      barberBookingNumber, // Per-barber sequential number (#1, #2, ...)
-      serviceId: srv.id,
-      serviceNameEn: srv.nameEn,
-      serviceNameAr: srv.nameAr,
-      priceEgp: srv.priceEgp,
-      durationMin: srv.durationMin,
-      date,
-      time,
-      clientName: clientName.trim(),
-      clientPhone: clientPhone.trim(),
+    const payload = {
+      barber_id: resolvedBarberId,
+      barber_name_en: barber.nameEn,
+      barber_name_ar: barber.nameAr,
+      service_id: srv.id,
+      service_name_en: srv.nameEn,
+      service_name_ar: srv.nameAr,
+      price_egp: srv.priceEgp,
+      duration_min: srv.durationMin,
+      booking_date: date,
+      booking_time: time,
+      client_name: clientName.trim(),
+      client_phone: clientPhone.trim(),
       notes: (notes || '').trim(),
-      status: 'confirmed', // confirmed | completed | cancelled
-      createdAt: Date.now(),
+      status: 'confirmed',
     };
 
-    const all = getBookings();
-    all.unshift(booking);
-    writeJSON(STORAGE_KEYS.BOOKINGS, all);
-    notifyChange('bookings');
-    return { ok: true, booking };
+    try {
+      const res = await sbFetch('bookings', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.status === 409 || (res.data && res.data.code === '23505')) {
+        await syncBookings();
+        return { ok: false, error: 'SLOT_TAKEN', barberId: resolvedBarberId };
+      }
+
+      if (!res.ok || !Array.isArray(res.data) || !res.data[0]) {
+        return { ok: false, error: 'NETWORK_ERROR' };
+      }
+
+      const booking = mapBookingFromRow(res.data[0]);
+      bookingsCache.unshift(booking);
+      writeCache(STORAGE_KEYS.BOOKINGS, bookingsCache);
+      notifyChange('bookings');
+      return { ok: true, booking };
+    } catch (_) {
+      return { ok: false, error: 'NETWORK_ERROR' };
+    }
   }
 
-  function updateBookingStatus(bookingId, status) {
-    const all = getBookings();
-    const idx = all.findIndex((b) => b.id === bookingId);
-    if (idx === -1) return null;
-    all[idx].status = status;
-    writeJSON(STORAGE_KEYS.BOOKINGS, all);
-    notifyChange('bookings');
-    return all[idx];
+  async function updateBookingStatus(bookingId, status) {
+    const res = await sbFetch(`bookings?id=eq.${encodeURIComponent(bookingId)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({ status }),
+    });
+    if (res.ok && Array.isArray(res.data) && res.data[0]) {
+      const updated = mapBookingFromRow(res.data[0]);
+      bookingsCache = bookingsCache.map((b) => (b.id === bookingId ? updated : b));
+      writeCache(STORAGE_KEYS.BOOKINGS, bookingsCache);
+      notifyChange('bookings');
+      return updated;
+    }
+    return null;
   }
 
   /* ------------------------------------------------------------------------
@@ -327,12 +468,12 @@
     const normalized = String(rawCode || '').trim().toUpperCase();
     const match = Object.values(STAFF).find((s) => s.code.toUpperCase() === normalized);
     if (!match) return null;
-    writeJSON(STORAGE_KEYS.SESSION, { staffId: match.id, role: match.role, loggedAt: Date.now() });
+    writeCache(STORAGE_KEYS.SESSION, { staffId: match.id, role: match.role, loggedAt: Date.now() });
     return match;
   }
 
   function getStaffSession() {
-    const session = readJSON(STORAGE_KEYS.SESSION, null);
+    const session = readCache(STORAGE_KEYS.SESSION, null);
     if (!session || !STAFF[session.staffId]) return null;
     return STAFF[session.staffId];
   }
@@ -358,15 +499,15 @@
     STAFF,
     BARBER_IDS,
     TIME_SLOTS,
+    syncAll,
+    syncServices,
+    syncBookings,
     getServices,
-    saveServices,
     updateService,
     addService,
     deleteService,
-    resetServicesToDefault,
     getBookings,
     getBookingsByBarber,
-    getBookedSlots,
     isSlotTaken,
     createBooking,
     updateBookingStatus,

@@ -115,6 +115,8 @@
       confirmBtn: 'Confirm Reservation',
       sendingBtn: 'Booking...',
       errMissing: 'Please enter your name, phone number, and preferred date.',
+      errInvalidPhone: 'Please enter a valid phone number.',
+      errRateLimited: 'Maximum 3 active bookings per day for this phone number.',
       errNetwork: 'Connection issue. Please check your internet and try again.',
       errSlotTaken: (barberName) => `This time is already booked with ${barberName}. Please choose another time.`,
       errAllTaken: 'All barbers are booked at this time. Please choose another time.',
@@ -226,6 +228,8 @@
       confirmBtn: 'تأكيد الحجز',
       sendingBtn: 'جاري الحجز...',
       errMissing: 'من فضلك اكتب الاسم ورقم الموبايل واختار اليوم.',
+      errInvalidPhone: 'من فضلك اكتب رقم موبايل صحيح.',
+      errRateLimited: 'الحد الأقصى 3 حجوزات في نفس اليوم لنفس رقم الموبايل.',
       errNetwork: 'في مشكلة في الاتصال بالإنترنت. حاول تاني.',
       errSlotTaken: (barberName) => `الميعاد ده محجوز بالفعل عند ${barberName}، اختار ميعاد تاني.`,
       errAllTaken: 'كل الحلاقين محجوزين في الساعة دي، اختار ميعاد تاني.',
@@ -497,10 +501,13 @@
   }
 
   if (gateCodeForm) {
-    gateCodeForm.addEventListener('submit', (e) => {
+    gateCodeForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const dict = I18N[currentLang];
-      const staff = DB?.verifyStaffCode(staffCodeInput?.value || '');
+      const submitBtn = gateCodeForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      const staff = await DB?.verifyStaffCode(staffCodeInput?.value || '');
+      if (submitBtn) submitBtn.disabled = false;
       if (!staff) {
         if (gateError) gateError.textContent = dict.gateInvalid;
         return;
@@ -743,9 +750,14 @@
   }
 
   if (bookingBarberSelect) bookingBarberSelect.addEventListener('change', renderAvailableTimeSlots);
-  if (bookingDateInput) bookingDateInput.addEventListener('change', renderAvailableTimeSlots);
+  if (bookingDateInput) {
+    bookingDateInput.addEventListener('change', async () => {
+      await DB?.fetchBookedSlots(bookingDateInput.value);
+      renderAvailableTimeSlots();
+    });
+  }
 
-  function openBooking(presetServiceId, presetBarberId) {
+  async function openBooking(presetServiceId, presetBarberId) {
     setMobileMenu(false);
     if (bookingForm && bookingSuccess) {
       bookingForm.hidden = false;
@@ -759,6 +771,9 @@
     }
     if (presetBarberId && bookingBarberSelect) {
       bookingBarberSelect.value = presetBarberId;
+    }
+    if (bookingDateInput?.value) {
+      await DB?.fetchBookedSlots(bookingDateInput.value);
     }
     renderAvailableTimeSlots();
 
@@ -846,6 +861,10 @@
           const staff = DB.STAFF[result.barberId];
           const bName = currentLang === 'ar' ? staff.nameAr : staff.nameEn;
           if (bookingError) bookingError.textContent = dict.errSlotTaken(bName);
+        } else if (result.error === 'RATE_LIMITED') {
+          if (bookingError) bookingError.textContent = dict.errRateLimited;
+        } else if (result.error === 'INVALID_PHONE') {
+          if (bookingError) bookingError.textContent = dict.errInvalidPhone;
         } else {
           if (bookingError) bookingError.textContent = dict.errNetwork;
         }

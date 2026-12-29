@@ -1,9 +1,12 @@
 /* ==========================================================================
-   Loma Salon — Live Cloud Database Layer (Supabase PostgreSQL)
-   - Syncs bookings & services live across ALL phones, browsers, and devices
-   - Bulletproof Postgres unique index prevents double-booking (barber + date + time)
-   - Atomic Postgres trigger assigns sequential per-barber booking numbers (#1, #2...)
-   - Keeps instant local cache + BroadcastChannel for zero-flicker UI
+   Loma Salon — Hardened Cloud Database Layer (Supabase PostgreSQL RPCs)
+   Security:
+   - ZERO staff access codes in frontend JS (verified via bcrypt on server)
+   - ZERO direct anon reads/writes on bookings table (no client PII leaks)
+   - ZERO direct anon writes on services table (Kareem manager-only RPC)
+   - Server-side price lookup, anti-spam rate limiting (max 3/phone/day),
+     strict Postgres unique slot lock, and atomic per-barber numbering
+   - Staff session stored in sessionStorage (auto-clears when tab closes)
    ========================================================================== */
 
 (function (global) {
@@ -13,55 +16,44 @@
   const SUPABASE_KEY = 'sb_publishable_y3THAeKUTkORtd8F4NRY_A_aPUQHh1j';
 
   const STORAGE_KEYS = {
-    SERVICES: 'loma_cloud_services_cache_v2',
-    BOOKINGS: 'loma_cloud_bookings_cache_v2',
-    SESSION: 'loma_staff_session_v1',
+    SERVICES: 'loma_cloud_services_cache_v3',
+    SESSION: 'loma_staff_session_v2',
     ROLE_CHOSEN: 'loma_role_chosen_v1',
   };
 
-  /* ------------------------------------------------------------------------
-     Staff Directory & Access Codes (3 Barbers + 1 Manager: Kareem)
-     ------------------------------------------------------------------------ */
+  // Public display directory only — NO access codes stored anywhere in client JS!
   const STAFF = {
     islam: {
       id: 'islam',
       role: 'barber',
-      code: 'LOMA-101',
       nameEn: 'Islam Salah (Loma)',
       nameAr: 'إسلام صلاح (لوما)',
       shortEn: 'Islam',
       shortAr: 'إسلام',
-      image: 'assets/images/barber-portrait.jpg',
     },
     omar: {
       id: 'omar',
       role: 'barber',
-      code: 'OMAR-202',
       nameEn: 'Omar Hany',
       nameAr: 'عمر هاني',
       shortEn: 'Omar',
       shortAr: 'عمر',
-      image: 'assets/images/hero-light.jpg',
     },
     mohamed: {
       id: 'mohamed',
       role: 'barber',
-      code: 'MOHAMED-303',
       nameEn: 'Mohamed Elshahat',
       nameAr: 'محمد الشحات',
       shortEn: 'Mohamed',
       shortAr: 'محمد',
-      image: 'assets/images/service-haircut.jpg',
     },
     kareem: {
       id: 'kareem',
       role: 'manager',
-      code: 'KAREEM-999',
       nameEn: 'Kareem Magdy',
       nameAr: 'كريم مجدي',
       shortEn: 'Kareem',
       shortAr: 'كريم',
-      image: 'assets/images/space-light.jpg',
     },
   };
 
@@ -130,13 +122,9 @@
     },
   ];
 
-  /* ------------------------------------------------------------------------
-     In-Memory State + Local Cache + Cross-Tab BroadcastChannel
-     ------------------------------------------------------------------------ */
-  const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('loma_salon_sync_v2') : null;
   const listeners = new Set();
 
-  function readCache(key, fallback) {
+  function readLocal(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
       return raw ? JSON.parse(raw) : fallback;
@@ -145,40 +133,26 @@
     }
   }
 
-  function writeCache(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch (_) {}
+  function writeLocal(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
   }
 
-  let servicesCache = readCache(STORAGE_KEYS.SERVICES, DEFAULT_SERVICES);
+  let servicesCache = readLocal(STORAGE_KEYS.SERVICES, DEFAULT_SERVICES);
   if (!Array.isArray(servicesCache) || servicesCache.length === 0) {
     servicesCache = DEFAULT_SERVICES.slice();
   }
-  let bookingsCache = readCache(STORAGE_KEYS.BOOKINGS, []);
-  if (!Array.isArray(bookingsCache)) bookingsCache = [];
+
+  let staffBookingsCache = [];
+  let bookedSlotsByDate = {}; // { 'YYYY-MM-DD': Set<'barberId|time'> }
 
   function notifyChange(type) {
     listeners.forEach((fn) => {
       try { fn(type); } catch (_) {}
     });
-    if (channel) {
-      try { channel.postMessage({ type, ts: Date.now() }); } catch (_) {}
-    }
-  }
-
-  if (channel) {
-    channel.addEventListener('message', (ev) => {
-      servicesCache = readCache(STORAGE_KEYS.SERVICES, servicesCache);
-      bookingsCache = readCache(STORAGE_KEYS.BOOKINGS, bookingsCache);
-      listeners.forEach((fn) => {
-        try { fn(ev.data?.type || 'sync'); } catch (_) {}
-      });
-    });
   }
 
   /* ------------------------------------------------------------------------
-     Supabase REST API Helper & Row Mappers
+     Supabase REST & RPC Helper
      ------------------------------------------------------------------------ */
   async function sbFetch(path, options = {}) {
     const headers = Object.assign(
@@ -196,6 +170,13 @@
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
     return { ok: res.ok, status: res.status, data };
+  }
+
+  async function sbRpc(fnName, params = {}) {
+    return sbFetch(`rpc/${fnName}`, {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
   }
 
   function mapServiceFromRow(r) {
@@ -219,7 +200,7 @@
       barberNameEn: r.barber_name_en,
       barberNameAr: r.barber_name_ar,
       barberBookingNumber: Number(r.barber_booking_number) || 1,
-      serviceId: r.service_id,
+      serviceId: r.service_id || '',
       serviceNameEn: r.service_name_en,
       serviceNameAr: r.service_name_ar,
       priceEgp: Number(r.price_egp) || 0,
@@ -227,7 +208,7 @@
       date: r.booking_date,
       time: r.booking_time,
       clientName: r.client_name,
-      clientPhone: r.client_phone,
+      clientPhone: r.client_phone || '',
       notes: r.notes || '',
       status: r.status || 'confirmed',
       createdAt: r.created_at ? new Date(r.created_at).getTime() : Date.now(),
@@ -235,259 +216,264 @@
   }
 
   /* ------------------------------------------------------------------------
-     Cloud Sync (Services + Bookings)
+     Session Helpers (sessionStorage — clears when browser closes)
      ------------------------------------------------------------------------ */
-  let syncInFlight = null;
+  function readSession() {
+    try {
+      const raw = sessionStorage.getItem(STORAGE_KEYS.SESSION);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
+  function writeSession(obj) {
+    try { sessionStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(obj)); } catch (_) {}
+  }
+
+  function getStaffSession() {
+    const s = readSession();
+    if (!s || !s.staffId || !STAFF[s.staffId] || !s.code) return null;
+    return STAFF[s.staffId];
+  }
+
+  function getSessionCode() {
+    const s = readSession();
+    return s && s.code ? s.code : '';
+  }
+
+  function clearStaffSession() {
+    try { sessionStorage.removeItem(STORAGE_KEYS.SESSION); } catch (_) {}
+    staffBookingsCache = [];
+  }
+
+  /* ------------------------------------------------------------------------
+     Public Services Read + Booked Slots (Zero PII!)
+     ------------------------------------------------------------------------ */
   async function syncServices() {
     try {
       const res = await sbFetch('services?select=*&order=sort_order.asc,created_at.asc');
       if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
         servicesCache = res.data.map(mapServiceFromRow);
-        writeCache(STORAGE_KEYS.SERVICES, servicesCache);
+        writeLocal(STORAGE_KEYS.SERVICES, servicesCache);
+        notifyChange('services');
         return true;
       }
     } catch (_) {}
     return false;
   }
 
-  async function syncBookings() {
+  async function fetchBookedSlots(date) {
+    if (!date) return;
     try {
-      const res = await sbFetch('bookings?select=*&order=created_at.desc');
+      const res = await sbRpc('get_booked_slots', { p_date: date });
       if (res.ok && Array.isArray(res.data)) {
-        bookingsCache = res.data.map(mapBookingFromRow);
-        writeCache(STORAGE_KEYS.BOOKINGS, bookingsCache);
-        return true;
+        const set = new Set();
+        res.data.forEach((row) => set.add(`${row.barber_id}|${row.booking_time}`));
+        bookedSlotsByDate[date] = set;
+        notifyChange('slots');
       }
     } catch (_) {}
-    return false;
-  }
-
-  async function syncAll() {
-    if (syncInFlight) return syncInFlight;
-    syncInFlight = Promise.all([syncServices(), syncBookings()])
-      .then(() => {
-        notifyChange('cloud_sync');
-      })
-      .finally(() => {
-        syncInFlight = null;
-      });
-    return syncInFlight;
-  }
-
-  // Initial sync + periodic live refresh (every 5s while tab is visible)
-  syncAll();
-  window.setInterval(() => {
-    if (!document.hidden) syncAll();
-  }, 5000);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) syncAll();
-  });
-
-  /* ------------------------------------------------------------------------
-     Services CRUD (Live to Supabase — Editable by Kareem the Manager)
-     ------------------------------------------------------------------------ */
-  function getServices() {
-    return servicesCache.slice();
-  }
-
-  async function updateService(id, patch) {
-    const rowPatch = {};
-    if (patch.nameEn !== undefined) rowPatch.name_en = patch.nameEn;
-    if (patch.nameAr !== undefined) rowPatch.name_ar = patch.nameAr;
-    if (patch.descEn !== undefined) rowPatch.desc_en = patch.descEn;
-    if (patch.descAr !== undefined) rowPatch.desc_ar = patch.descAr;
-    if (patch.durationMin !== undefined) rowPatch.duration_min = Number(patch.durationMin) || 30;
-    if (patch.priceEgp !== undefined) rowPatch.price_egp = Number(patch.priceEgp) || 0;
-
-    const res = await sbFetch(`services?id=eq.${encodeURIComponent(id)}`, {
-      method: 'PATCH',
-      headers: { Prefer: 'return=representation' },
-      body: JSON.stringify(rowPatch),
-    });
-
-    if (res.ok && Array.isArray(res.data) && res.data[0]) {
-      const updated = mapServiceFromRow(res.data[0]);
-      servicesCache = servicesCache.map((s) => (s.id === id ? updated : s));
-      writeCache(STORAGE_KEYS.SERVICES, servicesCache);
-      notifyChange('services');
-      return updated;
-    }
-    return null;
-  }
-
-  async function addService(service) {
-    const newRow = {
-      id: 'srv-' + Date.now(),
-      name_en: service.nameEn || 'New Style',
-      name_ar: service.nameAr || 'خدمة جديدة',
-      desc_en: service.descEn || '',
-      desc_ar: service.descAr || '',
-      duration_min: Number(service.durationMin) || 40,
-      price_egp: Number(service.priceEgp) || 150,
-      image: service.image || 'assets/images/service-haircut.jpg',
-      sort_order: servicesCache.length + 1,
-    };
-
-    const res = await sbFetch('services', {
-      method: 'POST',
-      headers: { Prefer: 'return=representation' },
-      body: JSON.stringify(newRow),
-    });
-
-    if (res.ok && Array.isArray(res.data) && res.data[0]) {
-      const created = mapServiceFromRow(res.data[0]);
-      servicesCache.push(created);
-      writeCache(STORAGE_KEYS.SERVICES, servicesCache);
-      notifyChange('services');
-      return created;
-    }
-    return null;
-  }
-
-  async function deleteService(id) {
-    if (servicesCache.length <= 1) return false;
-    const res = await sbFetch(`services?id=eq.${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
-    if (res.ok) {
-      servicesCache = servicesCache.filter((s) => s.id !== id);
-      writeCache(STORAGE_KEYS.SERVICES, servicesCache);
-      notifyChange('services');
-      return true;
-    }
-    return false;
-  }
-
-  /* ------------------------------------------------------------------------
-     Bookings CRUD (Live to Supabase + Postgres Unique Slot Lock + Atomic #N)
-     ------------------------------------------------------------------------ */
-  function getBookings() {
-    return bookingsCache.slice();
-  }
-
-  function getBookingsByBarber(barberId) {
-    return bookingsCache
-      .filter((b) => b.barberId === barberId)
-      .sort((a, b) => b.createdAt - a.createdAt);
   }
 
   function isSlotTaken(barberId, date, time) {
-    return bookingsCache.some(
-      (b) => b.barberId === barberId && b.date === date && b.time === time && b.status !== 'cancelled'
-    );
+    const set = bookedSlotsByDate[date];
+    if (!set) return false;
+    return set.has(`${barberId}|${time}`);
   }
 
+  /* ------------------------------------------------------------------------
+     Guest Booking Creation (Server-Verified RPC)
+     ------------------------------------------------------------------------ */
   async function createBooking({ barberId, serviceId, date, time, clientName, clientPhone, notes }) {
-    // Refresh bookings from cloud first so slot check is 100% up to date
-    await syncBookings();
-
-    let resolvedBarberId = barberId;
-    if (resolvedBarberId === 'any') {
-      const freeBarber = BARBER_IDS.find((id) => !isSlotTaken(id, date, time));
-      if (!freeBarber) {
-        return { ok: false, error: 'ALL_TAKEN' };
-      }
-      resolvedBarberId = freeBarber;
-    }
-
-    if (!STAFF[resolvedBarberId] || STAFF[resolvedBarberId].role !== 'barber') {
-      return { ok: false, error: 'INVALID_BARBER' };
-    }
-
-    if (isSlotTaken(resolvedBarberId, date, time)) {
-      return { ok: false, error: 'SLOT_TAKEN', barberId: resolvedBarberId };
-    }
-
-    const srv = servicesCache.find((s) => s.id === serviceId) || servicesCache[0];
-    const barber = STAFF[resolvedBarberId];
-
-    const payload = {
-      barber_id: resolvedBarberId,
-      barber_name_en: barber.nameEn,
-      barber_name_ar: barber.nameAr,
-      service_id: srv.id,
-      service_name_en: srv.nameEn,
-      service_name_ar: srv.nameAr,
-      price_egp: srv.priceEgp,
-      duration_min: srv.durationMin,
-      booking_date: date,
-      booking_time: time,
-      client_name: clientName.trim(),
-      client_phone: clientPhone.trim(),
-      notes: (notes || '').trim(),
-      status: 'confirmed',
-    };
-
     try {
-      const res = await sbFetch('bookings', {
-        method: 'POST',
-        headers: { Prefer: 'return=representation' },
-        body: JSON.stringify(payload),
+      const res = await sbRpc('create_guest_booking', {
+        p_barber_id: barberId,
+        p_service_id: serviceId,
+        p_date: date,
+        p_time: time,
+        p_client_name: clientName,
+        p_client_phone: clientPhone,
+        p_notes: notes || '',
       });
 
-      if (res.status === 409 || (res.data && res.data.code === '23505')) {
-        await syncBookings();
-        return { ok: false, error: 'SLOT_TAKEN', barberId: resolvedBarberId };
-      }
-
-      if (!res.ok || !Array.isArray(res.data) || !res.data[0]) {
+      if (!res.ok) {
+        const msg = String(res.data?.message || '');
+        const code = String(res.data?.code || '');
+        if (res.status === 409 || code === '23505') {
+          await fetchBookedSlots(date);
+          return { ok: false, error: 'SLOT_TAKEN', barberId };
+        }
+        if (msg.includes('ALL_TAKEN')) {
+          await fetchBookedSlots(date);
+          return { ok: false, error: 'ALL_TAKEN' };
+        }
+        if (msg.includes('RATE_LIMITED')) {
+          return { ok: false, error: 'RATE_LIMITED' };
+        }
+        if (msg.includes('INVALID_PHONE')) {
+          return { ok: false, error: 'INVALID_PHONE' };
+        }
+        if (msg.includes('INVALID_NAME')) {
+          return { ok: false, error: 'INVALID_NAME' };
+        }
         return { ok: false, error: 'NETWORK_ERROR' };
       }
 
-      const booking = mapBookingFromRow(res.data[0]);
-      bookingsCache.unshift(booking);
-      writeCache(STORAGE_KEYS.BOOKINGS, bookingsCache);
-      notifyChange('bookings');
+      const row = Array.isArray(res.data) ? res.data[0] : res.data;
+      if (!row) return { ok: false, error: 'NETWORK_ERROR' };
+
+      const booking = mapBookingFromRow(row);
+      if (!bookedSlotsByDate[booking.date]) bookedSlotsByDate[booking.date] = new Set();
+      bookedSlotsByDate[booking.date].add(`${booking.barberId}|${booking.time}`);
+      notifyChange('slots');
       return { ok: true, booking };
     } catch (_) {
       return { ok: false, error: 'NETWORK_ERROR' };
     }
   }
 
-  async function updateBookingStatus(bookingId, status) {
-    const res = await sbFetch(`bookings?id=eq.${encodeURIComponent(bookingId)}`, {
-      method: 'PATCH',
-      headers: { Prefer: 'return=representation' },
-      body: JSON.stringify({ status }),
-    });
-    if (res.ok && Array.isArray(res.data) && res.data[0]) {
-      const updated = mapBookingFromRow(res.data[0]);
-      bookingsCache = bookingsCache.map((b) => (b.id === bookingId ? updated : b));
-      writeCache(STORAGE_KEYS.BOOKINGS, bookingsCache);
-      notifyChange('bookings');
-      return updated;
+  /* ------------------------------------------------------------------------
+     Server-Verified Staff Auth, Bookings Inbox & Manager Service CRUD
+     ------------------------------------------------------------------------ */
+  async function verifyStaffCode(rawCode) {
+    const clean = String(rawCode || '').trim().toUpperCase();
+    if (clean.length < 4) return null;
+    try {
+      const res = await sbRpc('verify_staff_code', { p_code: clean });
+      if (!res.ok || !Array.isArray(res.data) || !res.data[0]) return null;
+      const row = res.data[0];
+      writeSession({ staffId: row.staff_id, role: row.role, code: clean, loggedAt: Date.now() });
+      return STAFF[row.staff_id] || null;
+    } catch (_) {
+      return null;
     }
+  }
+
+  async function syncStaffBookings() {
+    const code = getSessionCode();
+    if (!code) return false;
+    try {
+      const res = await sbRpc('get_staff_bookings', { p_code: code });
+      if (res.ok && Array.isArray(res.data)) {
+        staffBookingsCache = res.data.map(mapBookingFromRow);
+        notifyChange('bookings');
+        return true;
+      }
+      if (res.status === 401 || res.status === 403 || String(res.data?.code) === '42501') {
+        clearStaffSession();
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function getBookings() {
+    return staffBookingsCache.slice();
+  }
+
+  function getBookingsByBarber(barberId) {
+    return staffBookingsCache
+      .filter((b) => b.barberId === barberId)
+      .sort((a, b) => b.createdAt - a.createdAt);
+  }
+
+  async function updateBookingStatus(bookingId, status) {
+    const code = getSessionCode();
+    if (!code) return null;
+    try {
+      const res = await sbRpc('staff_update_booking_status', {
+        p_code: code,
+        p_booking_id: bookingId,
+        p_status: status,
+      });
+      if (res.ok && res.data) {
+        const updated = mapBookingFromRow(res.data);
+        staffBookingsCache = staffBookingsCache.map((b) => (b.id === bookingId ? updated : b));
+        notifyChange('bookings');
+        return updated;
+      }
+    } catch (_) {}
     return null;
   }
 
-  /* ------------------------------------------------------------------------
-     Staff Authentication (4 Codes: Islam, Omar, Mohamed, Kareem)
-     ------------------------------------------------------------------------ */
-  function verifyStaffCode(rawCode) {
-    const normalized = String(rawCode || '').trim().toUpperCase();
-    const match = Object.values(STAFF).find((s) => s.code.toUpperCase() === normalized);
-    if (!match) return null;
-    writeCache(STORAGE_KEYS.SESSION, { staffId: match.id, role: match.role, loggedAt: Date.now() });
-    return match;
+  async function updateService(id, patch) {
+    const code = getSessionCode();
+    if (!code) return null;
+    const existing = servicesCache.find((s) => s.id === id) || {};
+    try {
+      const res = await sbRpc('manager_upsert_service', {
+        p_code: code,
+        p_id: id,
+        p_name_en: patch.nameEn ?? existing.nameEn ?? 'Service',
+        p_name_ar: patch.nameAr ?? existing.nameAr ?? 'خدمة',
+        p_desc_en: patch.descEn ?? existing.descEn ?? '',
+        p_desc_ar: patch.descAr ?? existing.descAr ?? '',
+        p_duration_min: Number(patch.durationMin ?? existing.durationMin ?? 45),
+        p_price_egp: Number(patch.priceEgp ?? existing.priceEgp ?? 150),
+        p_image: patch.image ?? existing.image ?? 'assets/images/service-haircut.jpg',
+      });
+      if (res.ok && res.data) {
+        const updated = mapServiceFromRow(res.data);
+        servicesCache = servicesCache.map((s) => (s.id === id ? updated : s));
+        writeLocal(STORAGE_KEYS.SERVICES, servicesCache);
+        notifyChange('services');
+        return updated;
+      }
+    } catch (_) {}
+    return null;
   }
 
-  function getStaffSession() {
-    const session = readCache(STORAGE_KEYS.SESSION, null);
-    if (!session || !STAFF[session.staffId]) return null;
-    return STAFF[session.staffId];
+  async function addService(service) {
+    const code = getSessionCode();
+    if (!code) return null;
+    try {
+      const res = await sbRpc('manager_upsert_service', {
+        p_code: code,
+        p_id: '',
+        p_name_en: service.nameEn || 'New Style',
+        p_name_ar: service.nameAr || 'خدمة جديدة',
+        p_desc_en: service.descEn || '',
+        p_desc_ar: service.descAr || '',
+        p_duration_min: Number(service.durationMin) || 40,
+        p_price_egp: Number(service.priceEgp) || 150,
+        p_image: service.image || 'assets/images/service-haircut.jpg',
+      });
+      if (res.ok && res.data) {
+        const created = mapServiceFromRow(res.data);
+        servicesCache.push(created);
+        writeLocal(STORAGE_KEYS.SERVICES, servicesCache);
+        notifyChange('services');
+        return created;
+      }
+    } catch (_) {}
+    return null;
   }
 
-  function clearStaffSession() {
-    localStorage.removeItem(STORAGE_KEYS.SESSION);
+  async function deleteService(id) {
+    const code = getSessionCode();
+    if (!code || servicesCache.length <= 1) return false;
+    try {
+      const res = await sbRpc('manager_delete_service', { p_code: code, p_id: id });
+      if (res.ok && res.data === true) {
+        servicesCache = servicesCache.filter((s) => s.id !== id);
+        writeLocal(STORAGE_KEYS.SERVICES, servicesCache);
+        notifyChange('services');
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function getServices() {
+    return servicesCache.slice();
   }
 
   function markGuestEntered() {
-    sessionStorage.setItem(STORAGE_KEYS.ROLE_CHOSEN, 'guest');
+    try { sessionStorage.setItem(STORAGE_KEYS.ROLE_CHOSEN, 'guest'); } catch (_) {}
   }
 
   function hasGuestEntered() {
-    return sessionStorage.getItem(STORAGE_KEYS.ROLE_CHOSEN) === 'guest';
+    try { return sessionStorage.getItem(STORAGE_KEYS.ROLE_CHOSEN) === 'guest'; } catch (_) { return false; }
   }
 
   function subscribe(fn) {
@@ -495,13 +481,29 @@
     return () => listeners.delete(fn);
   }
 
+  // Initial public services sync + auto-poll for staff pages
+  syncServices();
+  if (getSessionCode()) syncStaffBookings();
+
+  window.setInterval(() => {
+    if (document.hidden) return;
+    syncServices();
+    if (getSessionCode()) syncStaffBookings();
+  }, 5000);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    syncServices();
+    if (getSessionCode()) syncStaffBookings();
+  });
+
   global.LomaDB = {
     STAFF,
     BARBER_IDS,
     TIME_SLOTS,
-    syncAll,
     syncServices,
-    syncBookings,
+    syncStaffBookings,
+    fetchBookedSlots,
     getServices,
     updateService,
     addService,

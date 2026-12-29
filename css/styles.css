@@ -1804,6 +1804,451 @@ html[dir="rtl"] .booking-success h3 {
   }
 }
 
+/* ==========================================================================
+   Entry Gate Modal (Guest vs. Barber/Manager Code)
+   ========================================================================== */
+.gate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 800;
+  background: rgba(17, 17, 17, 0.52);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-3);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.4s var(--ease-out-expo), visibility 0.4s;
+}
+
+.gate-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.gate-card {
+  width: min(440px, 100%);
+  background: var(--drawer-bg);
+  color: var(--drawer-text);
+  border: 1px solid var(--drawer-border);
+  border-radius: 28px;
+  padding: var(--sp-6) var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sp-2);
+  transform: translateY(20px) scale(0.97);
+  transition: transform 0.5s var(--ease-out-expo);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.22);
+}
+
+.gate-backdrop.is-open .gate-card {
+  transform: translateY(0) scale(1);
+}
+
+.gate-card__title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(28px, 5vw, 38px);
+  line-height: 1.1;
+}
+
+html[dir="rtl"] .gate-card__title {
+  font-weight: 700;
+  font-size: clamp(22px, 4.5vw, 28px);
+}
+
+.gate-card__subtitle {
+  font-size: 15px;
+  color: var(--drawer-muted);
+  margin-bottom: var(--sp-2);
+}
+
+.gate-choices,
+.gate-code-form,
+.gate-code-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.gate-code-form {
+  text-align: start;
+}
+
+.gate-code-form input {
+  border-radius: 14px;
+}
+
+/* Booking Number Badge inside confirmation */
+.booking-number-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 24px;
+  border-radius: 999px;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* Visit CTA Actions & Floating WhatsApp Button */
+.visit-cta__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.btn--whatsapp-inline {
+  gap: 10px;
+}
+
+.whatsapp-fab {
+  position: fixed;
+  bottom: var(--sp-3);
+  inset-inline-end: var(--sp-3);
+  z-index: 250;
+  gap: 10px;
+  padding: 13px 22px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+
+@media (max-width: 640px) {
+  .whatsapp-fab {
+    bottom: var(--sp-2);
+    inset-inline-end: var(--sp-2);
+    padding: 12px 18px;
+    font-size: 14px;
+  }
+}
+
+/* ==========================================================================
+   Barber & Manager Portal Pages (Same Hero Background + Minimal Navbar)
+   ========================================================================== */
+.portal-page {
+  min-height: 100svh;
+  position: relative;
+  background: var(--surface-bg);
+  color: var(--surface-text);
+}
+
+.portal-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.portal-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 32% center;
+  opacity: 0.24;
+  transition: filter 0.4s ease, opacity 0.4s ease;
+}
+
+[data-theme="dark"] .portal-bg img {
+  filter: brightness(0.45) contrast(1.05);
+  opacity: 0.22;
+}
+
+.portal-bg__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.92) 100%);
+}
+
+[data-theme="dark"] .portal-bg__scrim {
+  background: linear-gradient(180deg, rgba(15, 15, 15, 0.86) 0%, rgba(15, 15, 15, 0.95) 100%);
+}
+
+.portal-main {
+  position: relative;
+  z-index: 2;
+  padding-top: 112px;
+  padding-bottom: var(--sp-12);
+}
+
+.portal-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  padding-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--surface-border);
+  margin-bottom: var(--sp-6);
+}
+
+.portal-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.4rem, 5.5vw, 4.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+html[dir="rtl"] .portal-title {
+  font-weight: 700;
+  font-size: clamp(1.9rem, 4.2vw, 3.2rem);
+  line-height: 1.2;
+}
+
+.portal-subtitle {
+  font-size: 15px;
+  color: var(--surface-muted);
+  margin-top: 6px;
+}
+
+.portal-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+/* Portal Tabs (Manager: Bookings / Services) */
+.portal-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-4);
+}
+
+.portal-tab {
+  padding: 11px 22px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 999px;
+  border: 1px solid var(--surface-border);
+  background: transparent;
+  color: var(--surface-text);
+  cursor: pointer;
+  transition: background-color 0.25s, color 0.25s, border-color 0.25s;
+}
+
+.portal-tab.is-active {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  border-color: var(--btn-primary-bg);
+}
+
+/* Gmail-Style Organized Booking Messages */
+.inbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.inbox-empty {
+  padding: var(--sp-8) var(--sp-4);
+  text-align: center;
+  background: var(--surface-elevated);
+  border: 1px solid var(--surface-border);
+  border-radius: 24px;
+  color: var(--surface-muted);
+  font-size: 16px;
+}
+
+.inbox-card {
+  background: var(--surface-bg);
+  border: 1px solid var(--surface-border);
+  border-radius: 22px;
+  overflow: hidden;
+  transition: border-color 0.3s ease, transform 0.3s var(--ease-out-expo);
+}
+
+.inbox-card:hover {
+  border-color: var(--surface-text);
+}
+
+.inbox-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface-elevated);
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.inbox-card__subject {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.inbox-card__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.inbox-card__title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--surface-text);
+}
+
+.inbox-card__status {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--surface-border);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--surface-muted);
+}
+
+.inbox-card__body {
+  padding: var(--sp-3) var(--sp-4);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.inbox-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.inbox-field__label {
+  font-size: 12px;
+  color: var(--surface-muted);
+}
+
+.inbox-field__val {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--surface-text);
+  word-break: break-word;
+}
+
+.inbox-card__notes {
+  padding: 0 var(--sp-4) var(--sp-3);
+  font-size: 14px;
+  color: var(--surface-muted);
+}
+
+.inbox-card__foot {
+  padding: var(--sp-2) var(--sp-4) var(--sp-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  border-top: 1px solid var(--surface-border);
+}
+
+.inbox-card__time {
+  font-size: 13px;
+  color: var(--surface-muted);
+}
+
+.inbox-card__btns {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex-wrap: wrap;
+}
+
+.btn--sm {
+  padding: 9px 18px;
+  font-size: 13px;
+}
+
+/* Kareem's Service & Price Editor */
+.mgr-services-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.mgr-service-card {
+  background: var(--surface-bg);
+  border: 1px solid var(--surface-border);
+  border-radius: 22px;
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.mgr-service-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.mgr-service-card input,
+.mgr-service-card textarea {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--surface-border);
+  background: var(--surface-elevated);
+  color: var(--surface-text);
+  font-size: 14px;
+  outline: none;
+}
+
+.mgr-service-card input:focus,
+.mgr-service-card textarea:focus {
+  border-color: var(--surface-text);
+}
+
+.mgr-service-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.mgr-toast {
+  font-size: 14px;
+  color: var(--surface-muted);
+}
+
+@media (max-width: 768px) {
+  .portal-main {
+    padding-top: 92px;
+  }
+
+  .inbox-card__top,
+  .inbox-card__body,
+  .inbox-card__notes,
+  .inbox-card__foot,
+  .mgr-service-card {
+    padding-inline: var(--sp-3);
+  }
+
+  .inbox-card__body,
+  .mgr-service-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

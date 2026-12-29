@@ -387,10 +387,17 @@
         p_status: status,
       });
       if (res.ok && res.data) {
-        const updated = mapBookingFromRow(res.data);
-        staffBookingsCache = staffBookingsCache.map((b) => (b.id === bookingId ? updated : b));
-        notifyChange('bookings');
-        return updated;
+        const row = Array.isArray(res.data) ? res.data[0] : res.data;
+        if (row && row.id) {
+          const updated = mapBookingFromRow(row);
+          staffBookingsCache = staffBookingsCache.map((b) => (b.id === bookingId ? updated : b));
+          if (status === 'cancelled' && bookedSlotsByDate[updated.date]) {
+            bookedSlotsByDate[updated.date].delete(`${updated.barberId}|${updated.time}`);
+          }
+          notifyChange('bookings');
+          await syncStaffBookings();
+          return updated;
+        }
       }
     } catch (_) {}
     return null;

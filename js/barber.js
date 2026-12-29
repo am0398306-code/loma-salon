@@ -284,8 +284,9 @@
       card.querySelector('[data-f="notes"]').textContent = bk.notes || dict.noNotes;
 
       card.querySelectorAll('[data-action]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          DB.updateBookingStatus(bk.id, btn.dataset.action);
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          await DB.updateBookingStatus(bk.id, btn.dataset.action);
           renderInbox();
         });
       });

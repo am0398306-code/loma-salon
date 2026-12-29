@@ -32,7 +32,6 @@
       gateGuest: 'Continue as Guest',
       gateBarber: 'Barber / Manager Login',
       gateCodeLabel: 'Enter your access code',
-      gateCodePh: 'e.g. LOMA-101',
       gateSubmit: 'Enter Dashboard',
       gateBack: 'Back',
       gateInvalid: 'Invalid access code. Please check and try again.',
@@ -122,6 +121,7 @@
       errAllTaken: 'All barbers are booked at this time. Please choose another time.',
       successTitle: 'Appointment Confirmed',
       successNote: 'Al-Zarayir, next to Al-Huda Mosque, Suez. Please arrive 5 minutes before your time.',
+      cancelHint: 'If you want to cancel your booking, message the salon on WhatsApp.',
       bookAnother: 'Book Another Time',
       badgeTpl: (barberShort, num) => `Booking #${num} with ${barberShort}`,
       summaryTpl: (name, service, barber, date, time, num) =>
@@ -145,7 +145,6 @@
       gateGuest: 'دخول كـ ضيف',
       gateBarber: 'دخول حلاق / إدارة',
       gateCodeLabel: 'ادخل الكود الخاص بيك',
-      gateCodePh: 'مثال: LOMA-101',
       gateSubmit: 'دخول',
       gateBack: 'رجوع',
       gateInvalid: 'الكود غير صحيح، تأكد منه وحاول تاني.',
@@ -235,6 +234,7 @@
       errAllTaken: 'كل الحلاقين محجوزين في الساعة دي، اختار ميعاد تاني.',
       successTitle: 'تم تأكيد الحجز',
       successNote: 'العنوان: السويس — منطقة الزراير، جنب مسجد الهدى. يرجى الوصول قبل الميعاد بـ 5 دقايق.',
+      cancelHint: 'لو حابب تلغي الحجز، كلم المحل على الواتساب.',
       bookAnother: 'حجز ميعاد تاني',
       badgeTpl: (barberShort, num) => `رقم حجزك عند ${barberShort}: #${num}`,
       summaryTpl: (name, service, barber, date, time, num) =>

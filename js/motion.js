@@ -1,16 +1,15 @@
 /* ==========================================================================
-   Loma Salon — Motion Choreography, Monochrome Light/Dark Theme,
-   Clean Egyptian Arabic + English i18n, & 3-Barber Booking Drawer
+   Loma Salon — Guest Site Motion, Theme, Clean Bilingual i18n,
+   Entry Gate (Guest vs. Barber/Manager Code), Dynamic LomaDB Services,
+   Strict Per-Barber Slot Lock & Sequential Per-Barber Queue Numbering
    ========================================================================== */
 
 (function () {
   'use strict';
 
+  const DB = window.LomaDB;
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-
-  // Paste your Web3Forms Access Key from https://web3forms.com below
-  const WEB3FORMS_ACCESS_KEY = 'd176d0f0-a900-4f21-a034-884dc4112998';
 
   /* ------------------------------------------------------------------------
      Translations (Clean, Understated Modern Egyptian Arabic & English)
@@ -28,6 +27,16 @@
       bookAppointment: 'Book Appointment',
       mobileAddress: 'Al-Zarayir, next to Al-Huda Mosque, Suez — Daily 12:00 – 00:00',
 
+      gateTitle: 'Welcome to Loma Salon',
+      gateSubtitle: 'Choose how you want to continue',
+      gateGuest: 'Continue as Guest',
+      gateBarber: 'Barber / Manager Login',
+      gateCodeLabel: 'Enter your access code',
+      gateCodePh: 'e.g. LOMA-101',
+      gateSubmit: 'Enter Dashboard',
+      gateBack: 'Back',
+      gateInvalid: 'Invalid access code. Please check and try again.',
+
       heroLine1: 'Haircuts,',
       heroLine2: 'fades &',
       heroLine3: 'beard care.',
@@ -44,33 +53,10 @@
 
       servicesTitle: 'Services',
       servicesLead: 'Choose your service and book your time slot directly.',
-      srv1Title: 'Haircut',
-      srv1Desc: 'Scissor and clipper haircut tailored to your style, with wash and styling.',
-      srv1Dur: '45 min',
-      srv1Price: '180 EGP',
-
-      srv2Title: 'Skin Fade',
-      srv2Desc: 'Zero fade smoothly blended into scissor work on top.',
-      srv2Dur: '50 min',
-      srv2Price: '200 EGP',
-
-      srv3Title: 'Beard Trim & Lineup',
-      srv3Desc: 'Beard shaping, tapering, and straight-razor cheek and neck lineup.',
-      srv3Dur: '30 min',
-      srv3Price: '100 EGP',
-
-      srv4Title: 'Hot Towel Shave',
-      srv4Desc: 'Warm steamed towels, lather, straight-razor shave, and cold towel finish.',
-      srv4Dur: '40 min',
-      srv4Price: '150 EGP',
-
-      srv5Title: 'Haircut & Beard',
-      srv5Desc: 'Full haircut or skin fade paired with beard trim, hot towel, and razor lineup.',
-      srv5Dur: '75 min',
-      srv5Price: '280 EGP',
-
       bookBtn: 'Book',
       byAppointment: 'By Appointment',
+      minUnit: 'min',
+      egpUnit: 'EGP',
 
       craftTitle: 'Attention to detail.',
       craftLead: 'Clean cuts, sterilized tools, and consistent care on every visit.',
@@ -99,6 +85,9 @@
       visitTitle: 'Book your appointment.',
       visitLead: 'Select your service, barber, and preferred time in under a minute.',
       visitCta: 'Book Now',
+      whatsappBtn: 'WhatsApp Salon',
+      whatsappFab: 'WhatsApp',
+      whatsappDirect: 'Chat on WhatsApp',
 
       locTitle: 'Location',
       locText: 'Al-Zarayir Area, next to Al-Huda Mosque<br />Suez, Egypt',
@@ -109,11 +98,6 @@
 
       drawerTitle: 'Book an Appointment',
       lblService: 'Service',
-      optSrv1: 'Haircut — 45 min — 180 EGP',
-      optSrv2: 'Skin Fade — 50 min — 200 EGP',
-      optSrv3: 'Beard Trim & Lineup — 30 min — 100 EGP',
-      optSrv4: 'Hot Towel Shave — 40 min — 150 EGP',
-      optSrv5: 'Haircut & Beard — 75 min — 280 EGP',
       lblBarber: 'Barber',
       optBarber1: 'Islam Salah (Loma)',
       optBarber2: 'Omar Hany',
@@ -121,6 +105,7 @@
       optBarberAny: 'First Available Barber',
       lblDate: 'Date',
       lblTime: 'Time',
+      slotBookedTag: 'Booked',
       lblName: 'Full Name',
       phName: 'Ahmed Tarek',
       lblPhone: 'Phone Number',
@@ -128,15 +113,15 @@
       lblNotes: 'Notes (optional)',
       phNotes: 'Any preference for your haircut or beard',
       confirmBtn: 'Confirm Reservation',
-      sendingBtn: 'Sending...',
       errMissing: 'Please enter your name, phone number, and preferred date.',
-      errSend: 'Could not send booking right now. Please try again or call us directly.',
-      errNoKey: 'Web3Forms Access Key is not set yet. Paste your key in js/motion.js.',
+      errSlotTaken: (barberName) => `This time is already booked with ${barberName}. Please choose another time.`,
+      errAllTaken: 'All barbers are booked at this time. Please choose another time.',
       successTitle: 'Appointment Confirmed',
       successNote: 'Al-Zarayir, next to Al-Huda Mosque, Suez. Please arrive 5 minutes before your time.',
       bookAnother: 'Book Another Time',
-      summaryTpl: (name, service, barber, date, time) =>
-        `${name}, your ${service} with ${barber} is booked for ${date} at ${time}.`,
+      badgeTpl: (barberShort, num) => `Booking #${num} with ${barberShort}`,
+      summaryTpl: (name, service, barber, date, time, num) =>
+        `${name} — Your ${service} with ${barber} is confirmed for ${date} at ${time} (Booking #${num} with ${barber}).`,
     },
 
     ar: {
@@ -150,6 +135,16 @@
       navVisit: 'العنوان',
       bookAppointment: 'احجز ميعادك',
       mobileAddress: 'السويس — منطقة الزراير، جنب مسجد الهدى — يومياً 12:00 – 00:00',
+
+      gateTitle: 'أهلاً بيك في لوما صالون',
+      gateSubtitle: 'اختار طريقة الدخول',
+      gateGuest: 'دخول كـ ضيف',
+      gateBarber: 'دخول حلاق / إدارة',
+      gateCodeLabel: 'ادخل الكود الخاص بيك',
+      gateCodePh: 'مثال: LOMA-101',
+      gateSubmit: 'دخول',
+      gateBack: 'رجوع',
+      gateInvalid: 'الكود غير صحيح، تأكد منه وحاول تاني.',
 
       heroLine1: 'حلاقة شعر،',
       heroLine2: 'تدريج،',
@@ -167,33 +162,10 @@
 
       servicesTitle: 'الخدمات',
       servicesLead: 'اختار الخدمة المناسبة ليك واحجز ميعادك مباشرة.',
-      srv1Title: 'قصة شعر',
-      srv1Desc: 'قص شعر بالمقص والمكنة حسب اختيارك مع غسيل وتصفيف.',
-      srv1Dur: '45 دقيقة',
-      srv1Price: '180 ج.م',
-
-      srv2Title: 'تدريج زيرو',
-      srv2Desc: 'تدريج متساوي من الزيرو مع تظبيط الشعر من فوق.',
-      srv2Dur: '50 دقيقة',
-      srv2Price: '200 ج.م',
-
-      srv3Title: 'تظبيط وتحديد الدقن',
-      srv3Desc: 'تشكيل وتدريج الدقن وتحديدها بالموس.',
-      srv3Dur: '30 دقيقة',
-      srv3Price: '100 ج.م',
-
-      srv4Title: 'حلاقة فوطة سخنة',
-      srv4Desc: 'فوطة سخنة بالبخار وحلاقة بالموس مع فوطة ساقعة بعد الحلاقة.',
-      srv4Dur: '40 دقيقة',
-      srv4Price: '150 ج.م',
-
-      srv5Title: 'شعر ودقن',
-      srv5Desc: 'قصة شعر أو تدريج مع تظبيط الدقن وفوطة سخنة وتحديد بالموس.',
-      srv5Dur: '75 دقيقة',
-      srv5Price: '280 ج.م',
-
       bookBtn: 'احجز',
       byAppointment: 'بالحجز المسبق',
+      minUnit: 'دقيقة',
+      egpUnit: 'ج.م',
 
       craftTitle: 'تفاصيل الشغل.',
       craftLead: 'أدوات متعقمة، شغل هادي، واهتمام بكل تفصيلة في كل زيارة.',
@@ -222,6 +194,9 @@
       visitTitle: 'احجز ميعادك.',
       visitLead: 'اختار الخدمة والحلاق والوقت المناسب ليك في أقل من دقيقة.',
       visitCta: 'احجز دلوقتي',
+      whatsappBtn: 'واتساب المحل',
+      whatsappFab: 'واتساب',
+      whatsappDirect: 'تواصل على واتساب',
 
       locTitle: 'العنوان',
       locText: 'السويس — منطقة الزراير، جنب مسجد الهدى<br />مصر',
@@ -232,11 +207,6 @@
 
       drawerTitle: 'احجز ميعادك',
       lblService: 'الخدمة',
-      optSrv1: 'قصة شعر — 45 دقيقة — 180 ج.م',
-      optSrv2: 'تدريج زيرو — 50 دقيقة — 200 ج.م',
-      optSrv3: 'تظبيط وتحديد الدقن — 30 دقيقة — 100 ج.م',
-      optSrv4: 'حلاقة فوطة سخنة — 40 دقيقة — 150 ج.م',
-      optSrv5: 'شعر ودقن — 75 دقيقة — 280 ج.م',
       lblBarber: 'الحلاق',
       optBarber1: 'إسلام صلاح (لوما)',
       optBarber2: 'عمر هاني',
@@ -244,6 +214,7 @@
       optBarberAny: 'أول حلاق متاح',
       lblDate: 'اليوم',
       lblTime: 'الساعة',
+      slotBookedTag: 'محجوز',
       lblName: 'الاسم',
       phName: 'أحمد طارق',
       lblPhone: 'رقم الموبايل',
@@ -251,25 +222,148 @@
       lblNotes: 'ملاحظات (اختياري)',
       phNotes: 'أي ملاحظة خاصة بالقصة أو الدقن',
       confirmBtn: 'تأكيد الحجز',
-      sendingBtn: 'جاري الإرسال...',
       errMissing: 'من فضلك اكتب الاسم ورقم الموبايل واختار اليوم.',
-      errSend: 'حصل مشكلة أثناء إرسال الحجز. جرّب تاني أو اتصل بينا مباشرة.',
-      errNoKey: 'محتاج تحط Web3Forms Access Key في ملف js/motion.js الأول.',
+      errSlotTaken: (barberName) => `الميعاد ده محجوز بالفعل عند ${barberName}، اختار ميعاد تاني.`,
+      errAllTaken: 'كل الحلاقين محجوزين في الساعة دي، اختار ميعاد تاني.',
       successTitle: 'تم تأكيد الحجز',
       successNote: 'العنوان: السويس — منطقة الزراير، جنب مسجد الهدى. يرجى الوصول قبل الميعاد بـ 5 دقايق.',
       bookAnother: 'حجز ميعاد تاني',
-      summaryTpl: (name, service, barber, date, time) =>
-        `${name} — تم حجز (${service}) مع ${barber} يوم ${date} الساعة ${time}.`,
+      badgeTpl: (barberShort, num) => `رقم حجزك عند ${barberShort}: #${num}`,
+      summaryTpl: (name, service, barber, date, time, num) =>
+        `${name} — تم حجز (${service}) مع ${barber} يوم ${date} الساعة ${time}. رقم حجزك عنده هو #${num}.`,
     },
   };
 
-  // Default to crisp white Light Mode unless user explicitly chose dark in this version
   let currentLang = localStorage.getItem('loma_v3_lang') || 'ar';
   let currentTheme = localStorage.getItem('loma_v3_theme') || 'light';
-  let activeServiceKey = 'srv1Title';
+  let activeServiceIndex = 0;
 
   const yearEl = document.getElementById('currentYear');
   if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+  /* ------------------------------------------------------------------------
+     Liquid Wave Helper (reusable for dynamically rendered buttons too)
+     ------------------------------------------------------------------------ */
+  function clamp(val, min, max) {
+    return Math.min(Math.max(val, min), max);
+  }
+
+  function bindLiquidButton(btn) {
+    if (!btn || btn.dataset.waveBound) return;
+    btn.dataset.waveBound = '1';
+    const setOrigin = (e) => {
+      const rect = btn.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      btn.style.setProperty('--wave-x', `${clamp(x, 0, 100).toFixed(1)}%`);
+      btn.style.setProperty('--wave-y', `${clamp(y, 0, 100).toFixed(1)}%`);
+    };
+    btn.addEventListener('pointerenter', setOrigin);
+    btn.addEventListener('pointerdown', (e) => {
+      setOrigin(e);
+      btn.classList.add('is-filling');
+      window.setTimeout(() => btn.classList.remove('is-filling'), 650);
+    });
+  }
+
+  function bindAllLiquidButtons() {
+    document.querySelectorAll('.btn, .service-row__book, .barber-card__btn').forEach(bindLiquidButton);
+  }
+
+  /* ------------------------------------------------------------------------
+     Dynamic Services Rendering from LomaDB (Live Sync with Kareem's Edits!)
+     ------------------------------------------------------------------------ */
+  const servicesListEl = document.getElementById('servicesList');
+  const previewImg = document.getElementById('servicePreviewImg');
+  const previewLabel = document.getElementById('servicePreviewLabel');
+  const bookingServiceSelect = document.getElementById('bookingService');
+  let currentPreviewSrc = previewImg ? previewImg.getAttribute('src') : '';
+
+  function renderServices() {
+    if (!DB) return;
+    const services = DB.getServices();
+    const dict = I18N[currentLang];
+    const isAr = currentLang === 'ar';
+
+    if (activeServiceIndex >= services.length) activeServiceIndex = 0;
+
+    // 1. Render main Services section rows
+    if (servicesListEl) {
+      servicesListEl.innerHTML = '';
+      services.forEach((srv, idx) => {
+        const name = isAr ? srv.nameAr : srv.nameEn;
+        const desc = isAr ? srv.descAr : srv.descEn;
+        const numStr = String(idx + 1).padStart(2, '0');
+
+        const row = document.createElement('article');
+        row.className = 'service-row' + (idx === activeServiceIndex ? ' is-active' : '');
+        row.innerHTML = `
+          <div class="service-row__main">
+            <span class="service-row__num">${numStr}</span>
+            <div class="service-row__info">
+              <h3 class="service-row__title"></h3>
+              <p class="service-row__desc"></p>
+            </div>
+          </div>
+          <div class="service-row__meta">
+            <span class="service-row__duration">${srv.durationMin} ${dict.minUnit}</span>
+            <span class="service-row__price">${srv.priceEgp} ${dict.egpUnit}</span>
+            <button type="button" class="service-row__book"><span>${dict.bookBtn}</span></button>
+          </div>
+        `;
+        row.querySelector('.service-row__title').textContent = name;
+        row.querySelector('.service-row__desc').textContent = desc;
+
+        const bookBtn = row.querySelector('.service-row__book');
+        bindLiquidButton(bookBtn);
+        bookBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openBooking(srv.id, null);
+        });
+
+        const activate = () => {
+          activeServiceIndex = idx;
+          servicesListEl.querySelectorAll('.service-row').forEach((r) => r.classList.remove('is-active'));
+          row.classList.add('is-active');
+          if (previewLabel) previewLabel.textContent = name;
+          if (previewImg && srv.image && srv.image !== currentPreviewSrc) {
+            currentPreviewSrc = srv.image;
+            previewImg.classList.add('is-switching');
+            window.setTimeout(() => {
+              previewImg.setAttribute('src', srv.image);
+              previewImg.classList.remove('is-switching');
+            }, 140);
+          }
+        };
+
+        row.addEventListener('mouseenter', activate);
+        row.addEventListener('click', activate);
+        servicesListEl.appendChild(row);
+      });
+
+      const activeSrv = services[activeServiceIndex];
+      if (activeSrv && previewLabel) {
+        previewLabel.textContent = isAr ? activeSrv.nameAr : activeSrv.nameEn;
+      }
+    }
+
+    // 2. Render Booking Drawer Service dropdown
+    if (bookingServiceSelect) {
+      const prevVal = bookingServiceSelect.value;
+      bookingServiceSelect.innerHTML = '';
+      services.forEach((srv) => {
+        const name = isAr ? srv.nameAr : srv.nameEn;
+        const opt = document.createElement('option');
+        opt.value = srv.id;
+        opt.textContent = `${name} — ${srv.durationMin} ${dict.minUnit} — ${srv.priceEgp} ${dict.egpUnit}`;
+        bookingServiceSelect.appendChild(opt);
+      });
+      if (prevVal && services.some((s) => s.id === prevVal)) {
+        bookingServiceSelect.value = prevVal;
+      }
+    }
+  }
 
   /* ------------------------------------------------------------------------
      Theme & Language Controls
@@ -293,33 +387,23 @@
     document.title = dict.pageTitle;
     localStorage.setItem('loma_v3_lang', currentLang);
 
-    if (langToggle) {
-      langToggle.textContent = dict.langBtn;
-    }
+    if (langToggle) langToggle.textContent = dict.langBtn;
 
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const key = el.getAttribute('data-i18n');
-      if (dict[key] !== undefined) {
-        if (dict[key].includes('<br')) {
-          el.innerHTML = dict[key];
-        } else {
-          el.textContent = dict[key];
-        }
+      if (dict[key] !== undefined && typeof dict[key] === 'string') {
+        if (dict[key].includes('<br')) el.innerHTML = dict[key];
+        else el.textContent = dict[key];
       }
     });
 
     document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
       const key = el.getAttribute('data-i18n-placeholder');
-      if (dict[key] !== undefined) {
-        el.setAttribute('placeholder', dict[key]);
-      }
+      if (dict[key] !== undefined) el.setAttribute('placeholder', dict[key]);
     });
 
-    const previewLabel = document.getElementById('servicePreviewLabel');
-    if (previewLabel && dict[activeServiceKey]) {
-      previewLabel.textContent = dict[activeServiceKey];
-    }
-
+    renderServices();
+    renderAvailableTimeSlots();
     requestAnimationFrame(measureMarquee);
   }
 
@@ -332,6 +416,96 @@
   if (themeToggle) {
     themeToggle.addEventListener('click', () => {
       applyTheme(currentTheme === 'light' ? 'dark' : 'light');
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Entry Gate Modal (Guest vs. Barber/Manager Access Code)
+     ------------------------------------------------------------------------ */
+  const entryGate = document.getElementById('entryGate');
+  const gateChoices = document.getElementById('gateChoices');
+  const gateCodeForm = document.getElementById('gateCodeForm');
+  const staffCodeInput = document.getElementById('staffCodeInput');
+  const gateError = document.getElementById('gateError');
+  const enterAsGuestBtn = document.getElementById('enterAsGuest');
+  const enterAsBarberBtn = document.getElementById('enterAsBarber');
+  const gateBackBtn = document.getElementById('gateBackBtn');
+  const openGateBtn = document.getElementById('openGateBtn');
+  const mobileStaffLoginBtn = document.getElementById('mobileStaffLoginBtn');
+
+  function openEntryGate(showCodeDirectly) {
+    if (!entryGate) return;
+    if (gateError) gateError.textContent = '';
+    if (staffCodeInput) staffCodeInput.value = '';
+    if (showCodeDirectly) {
+      if (gateChoices) gateChoices.hidden = true;
+      if (gateCodeForm) gateCodeForm.hidden = false;
+      window.setTimeout(() => staffCodeInput?.focus(), 100);
+    } else {
+      if (gateChoices) gateChoices.hidden = false;
+      if (gateCodeForm) gateCodeForm.hidden = true;
+    }
+    entryGate.classList.add('is-open');
+    entryGate.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('drawer-open');
+  }
+
+  function closeEntryGate() {
+    if (!entryGate) return;
+    entryGate.classList.remove('is-open');
+    entryGate.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('drawer-open');
+  }
+
+  if (enterAsGuestBtn) {
+    enterAsGuestBtn.addEventListener('click', () => {
+      DB?.markGuestEntered();
+      closeEntryGate();
+    });
+  }
+
+  if (enterAsBarberBtn) {
+    enterAsBarberBtn.addEventListener('click', () => {
+      if (gateChoices) gateChoices.hidden = true;
+      if (gateCodeForm) gateCodeForm.hidden = false;
+      if (gateError) gateError.textContent = '';
+      staffCodeInput?.focus();
+    });
+  }
+
+  if (gateBackBtn) {
+    gateBackBtn.addEventListener('click', () => {
+      if (gateCodeForm) gateCodeForm.hidden = true;
+      if (gateChoices) gateChoices.hidden = false;
+      if (gateError) gateError.textContent = '';
+    });
+  }
+
+  if (openGateBtn) {
+    openGateBtn.addEventListener('click', () => openEntryGate(false));
+  }
+
+  if (mobileStaffLoginBtn) {
+    mobileStaffLoginBtn.addEventListener('click', () => {
+      setMobileMenu(false);
+      openEntryGate(true);
+    });
+  }
+
+  if (gateCodeForm) {
+    gateCodeForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const dict = I18N[currentLang];
+      const staff = DB?.verifyStaffCode(staffCodeInput?.value || '');
+      if (!staff) {
+        if (gateError) gateError.textContent = dict.gateInvalid;
+        return;
+      }
+      if (staff.role === 'manager') {
+        window.location.href = 'manager.html';
+      } else {
+        window.location.href = `barber.html?staff=${encodeURIComponent(staff.id)}`;
+      }
     });
   }
 
@@ -354,6 +528,9 @@
     document.body.classList.remove('is-loading');
     document.body.classList.add('is-ready');
     if (preloader) preloader.classList.add('is-done');
+    if (DB && !DB.hasGuestEntered()) {
+      window.setTimeout(() => openEntryGate(false), 320);
+    }
   }
 
   if (prefersReducedMotion || !preloader) {
@@ -362,7 +539,7 @@
     requestAnimationFrame(() => {
       if (preloaderBar) preloaderBar.style.transform = 'scaleX(1)';
     });
-    window.setTimeout(revealSite, 700);
+    window.setTimeout(revealSite, 680);
   }
 
   /* ------------------------------------------------------------------------
@@ -434,10 +611,6 @@
   }
   window.addEventListener('resize', measureMarquee, { passive: true });
 
-  function clamp(val, min, max) {
-    return Math.min(Math.max(val, min), max);
-  }
-
   function tickMotion() {
     const scrollY = window.scrollY;
     const vh = window.innerHeight;
@@ -490,74 +663,8 @@
   }
 
   /* ------------------------------------------------------------------------
-     5. Interactive Service Menu Image Switcher
+     5. Magnetic Buttons (Desktop Only)
      ------------------------------------------------------------------------ */
-  const serviceRows = document.querySelectorAll('[data-service-item]');
-  const previewImg = document.getElementById('servicePreviewImg');
-  const previewLabel = document.getElementById('servicePreviewLabel');
-  let currentPreviewSrc = previewImg ? previewImg.getAttribute('src') : '';
-
-  serviceRows.forEach((row) => {
-    const src = row.dataset.image;
-    if (src) {
-      const preload = new Image();
-      preload.src = src;
-    }
-  });
-
-  function activateServiceRow(row) {
-    serviceRows.forEach((r) => r.classList.remove('is-active'));
-    row.classList.add('is-active');
-
-    const nextSrc = row.dataset.image;
-    const key = row.dataset.serviceKey;
-    if (key) {
-      activeServiceKey = key;
-      if (previewLabel && I18N[currentLang][key]) {
-        previewLabel.textContent = I18N[currentLang][key];
-      }
-    }
-
-    if (previewImg && nextSrc && nextSrc !== currentPreviewSrc) {
-      currentPreviewSrc = nextSrc;
-      previewImg.classList.add('is-switching');
-      window.setTimeout(() => {
-        previewImg.setAttribute('src', nextSrc);
-        previewImg.classList.remove('is-switching');
-      }, 140);
-    }
-  }
-
-  serviceRows.forEach((row) => {
-    row.addEventListener('mouseenter', () => activateServiceRow(row));
-    row.addEventListener('click', (e) => {
-      if (e.target.closest('button')) return;
-      activateServiceRow(row);
-    });
-  });
-
-  /* ------------------------------------------------------------------------
-     6. Liquid Water-Wave Button Origin + Magnetic Micro-Interaction
-     ------------------------------------------------------------------------ */
-  const liquidButtons = document.querySelectorAll('.btn, .service-row__book, .barber-card__btn');
-
-  function setWaveOrigin(btn, e) {
-    const rect = btn.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
-    btn.style.setProperty('--wave-x', `${clamp(x, 0, 100).toFixed(1)}%`);
-    btn.style.setProperty('--wave-y', `${clamp(y, 0, 100).toFixed(1)}%`);
-  }
-
-  liquidButtons.forEach((btn) => {
-    btn.addEventListener('pointerenter', (e) => setWaveOrigin(btn, e));
-    btn.addEventListener('pointerdown', (e) => {
-      setWaveOrigin(btn, e);
-      btn.classList.add('is-filling');
-      window.setTimeout(() => btn.classList.remove('is-filling'), 650);
-    });
-  });
-
   if (!prefersReducedMotion && !isTouchDevice) {
     document.querySelectorAll('.magnetic').forEach((btn) => {
       btn.addEventListener('mousemove', (e) => {
@@ -573,30 +680,68 @@
   }
 
   /* ------------------------------------------------------------------------
-     7. Slide-Over Booking Drawer (3 Barbers Only)
+     6. Booking Drawer (LomaDB + Double-Booking Lock + Per-Barber Queue #)
      ------------------------------------------------------------------------ */
   const bookingBackdrop = document.getElementById('bookingBackdrop');
   const bookingDrawer = document.getElementById('bookingDrawer');
   const closeBookingBtn = document.getElementById('closeBooking');
   const bookingForm = document.getElementById('bookingForm');
-  const bookingServiceSelect = document.getElementById('bookingService');
   const bookingBarberSelect = document.getElementById('bookingBarber');
   const bookingDateInput = document.getElementById('bookingDate');
+  const bookingTimeSelect = document.getElementById('bookingTime');
   const bookingError = document.getElementById('bookingError');
   const bookingSuccess = document.getElementById('bookingSuccess');
   const bookingSummary = document.getElementById('bookingSummary');
+  const bookingNumberBadge = document.getElementById('bookingNumberBadge');
   const bookingReset = document.getElementById('bookingReset');
 
   if (bookingDateInput) {
     const today = new Date();
-    const tomorrow = new Date(today);
-    tomorrow.setDate(today.getDate() + 1);
     const fmt = (d) => d.toISOString().split('T')[0];
     bookingDateInput.min = fmt(today);
-    bookingDateInput.value = fmt(tomorrow);
+    bookingDateInput.value = fmt(today);
   }
 
-  function openBooking(presetService, presetBarber) {
+  function renderAvailableTimeSlots() {
+    if (!DB || !bookingTimeSelect) return;
+    const dict = I18N[currentLang];
+    const barberId = bookingBarberSelect ? bookingBarberSelect.value : 'islam';
+    const date = bookingDateInput ? bookingDateInput.value : '';
+    const prevSelected = bookingTimeSelect.value;
+
+    bookingTimeSelect.innerHTML = '';
+    let firstFreeValue = null;
+
+    DB.TIME_SLOTS.forEach((slot) => {
+      let taken = false;
+      if (barberId === 'any') {
+        taken = DB.BARBER_IDS.every((id) => DB.isSlotTaken(id, date, slot));
+      } else {
+        taken = DB.isSlotTaken(barberId, date, slot);
+      }
+
+      const opt = document.createElement('option');
+      opt.value = slot;
+      opt.disabled = taken;
+      opt.textContent = taken ? `${slot} — ${dict.slotBookedTag}` : slot;
+      bookingTimeSelect.appendChild(opt);
+
+      if (!taken && !firstFreeValue) firstFreeValue = slot;
+    });
+
+    // Keep previous selection if still free, otherwise jump to first free slot
+    const prevOpt = Array.from(bookingTimeSelect.options).find((o) => o.value === prevSelected && !o.disabled);
+    if (prevOpt) {
+      bookingTimeSelect.value = prevSelected;
+    } else if (firstFreeValue) {
+      bookingTimeSelect.value = firstFreeValue;
+    }
+  }
+
+  if (bookingBarberSelect) bookingBarberSelect.addEventListener('change', renderAvailableTimeSlots);
+  if (bookingDateInput) bookingDateInput.addEventListener('change', renderAvailableTimeSlots);
+
+  function openBooking(presetServiceId, presetBarberId) {
     setMobileMenu(false);
     if (bookingForm && bookingSuccess) {
       bookingForm.hidden = false;
@@ -604,12 +749,15 @@
     }
     if (bookingError) bookingError.textContent = '';
 
-    if (presetService && bookingServiceSelect) {
-      bookingServiceSelect.value = presetService;
+    renderServices();
+    if (presetServiceId && bookingServiceSelect) {
+      bookingServiceSelect.value = presetServiceId;
     }
-    if (presetBarber && bookingBarberSelect) {
-      bookingBarberSelect.value = presetBarber;
+    if (presetBarberId && bookingBarberSelect) {
+      bookingBarberSelect.value = presetBarberId;
     }
+    renderAvailableTimeSlots();
+
     if (bookingBackdrop) {
       bookingBackdrop.classList.add('is-open');
       bookingBackdrop.setAttribute('aria-hidden', 'false');
@@ -650,92 +798,95 @@
   });
 
   if (bookingForm) {
-    bookingForm.addEventListener('submit', async (e) => {
+    bookingForm.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (!DB) return;
       const dict = I18N[currentLang];
       if (bookingError) bookingError.textContent = '';
 
-      const serviceText = bookingServiceSelect
-        ? bookingServiceSelect.options[bookingServiceSelect.selectedIndex].textContent.trim()
-        : '';
-      const serviceShort = serviceText.split('—')[0].trim();
-      const barberText = bookingBarberSelect
-        ? bookingBarberSelect.options[bookingBarberSelect.selectedIndex].textContent.trim()
-        : '';
+      const serviceId = bookingServiceSelect ? bookingServiceSelect.value : '';
+      const barberId = bookingBarberSelect ? bookingBarberSelect.value : 'islam';
       const date = bookingDateInput ? bookingDateInput.value : '';
-      const time = document.getElementById('bookingTime')?.value || '';
+      const time = bookingTimeSelect ? bookingTimeSelect.value : '';
       const name = document.getElementById('bookingName')?.value.trim() || '';
       const phone = document.getElementById('bookingPhone')?.value.trim() || '';
       const notes = document.getElementById('bookingNotes')?.value.trim() || '';
 
-      if (!name || !phone || !date) {
+      if (!name || !phone || !date || !time) {
         if (bookingError) bookingError.textContent = dict.errMissing;
         return;
       }
 
-      if (!WEB3FORMS_ACCESS_KEY || WEB3FORMS_ACCESS_KEY === 'YOUR_WEB3FORMS_ACCESS_KEY') {
-        if (bookingError) bookingError.textContent = dict.errNoKey;
+      const result = DB.createBooking({
+        barberId,
+        serviceId,
+        date,
+        time,
+        clientName: name,
+        clientPhone: phone,
+        notes,
+      });
+
+      if (!result.ok) {
+        if (result.error === 'ALL_TAKEN') {
+          if (bookingError) bookingError.textContent = dict.errAllTaken;
+        } else if (result.error === 'SLOT_TAKEN') {
+          const staff = DB.STAFF[result.barberId];
+          const bName = currentLang === 'ar' ? staff.nameAr : staff.nameEn;
+          if (bookingError) bookingError.textContent = dict.errSlotTaken(bName);
+        }
+        renderAvailableTimeSlots();
         return;
       }
 
-      const submitBtn = bookingForm.querySelector('button[type="submit"]');
-      const originalBtnText = submitBtn ? submitBtn.textContent : '';
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = dict.sendingBtn;
+      const bk = result.booking;
+      const staff = DB.STAFF[bk.barberId];
+      const barberDisplay = currentLang === 'ar' ? bk.barberNameAr : bk.barberNameEn;
+      const barberShort = currentLang === 'ar' ? staff.shortAr : staff.shortEn;
+      const serviceDisplay = currentLang === 'ar' ? bk.serviceNameAr : bk.serviceNameEn;
+
+      if (bookingNumberBadge) {
+        bookingNumberBadge.textContent = dict.badgeTpl(barberShort, bk.barberBookingNumber);
+      }
+      if (bookingSummary) {
+        bookingSummary.textContent = dict.summaryTpl(
+          bk.clientName,
+          serviceDisplay,
+          barberDisplay,
+          bk.date,
+          bk.time,
+          bk.barberBookingNumber
+        );
       }
 
-      try {
-        const response = await fetch('https://api.web3forms.com/submit', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({
-            access_key: WEB3FORMS_ACCESS_KEY,
-            subject: `New Loma Salon Booking — ${name} (${serviceShort})`,
-            from_name: 'Loma Salon Website',
-            'Client Name': name,
-            'Phone Number': phone,
-            Service: serviceText,
-            Barber: barberText,
-            Date: date,
-            Time: time,
-            Notes: notes || 'None',
-            Branch: 'Al-Zarayir, next to Al-Huda Mosque, Suez',
-          }),
-        });
-
-        const result = await response.json();
-        if (!response.ok || !result.success) {
-          throw new Error(result.message || 'Submission failed');
-        }
-
-        if (bookingSummary) {
-          bookingSummary.textContent = dict.summaryTpl(name, serviceShort, barberText, date, time);
-        }
-        bookingForm.hidden = true;
-        if (bookingSuccess) bookingSuccess.hidden = false;
-      } catch (err) {
-        if (bookingError) bookingError.textContent = dict.errSend;
-      } finally {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = originalBtnText || dict.confirmBtn;
-        }
-      }
+      bookingForm.hidden = true;
+      if (bookingSuccess) bookingSuccess.hidden = false;
+      renderAvailableTimeSlots();
     });
   }
 
   if (bookingReset && bookingForm && bookingSuccess) {
     bookingReset.addEventListener('click', () => {
       bookingForm.reset();
+      if (bookingDateInput) {
+        bookingDateInput.value = new Date().toISOString().split('T')[0];
+      }
+      renderServices();
+      renderAvailableTimeSlots();
       bookingForm.hidden = false;
       bookingSuccess.hidden = true;
     });
   }
 
+  // Subscribe to live DB changes (Kareem editing services/prices or new bookings)
+  if (DB) {
+    DB.subscribe(() => {
+      renderServices();
+      renderAvailableTimeSlots();
+    });
+  }
+
+  bindAllLiquidButtons();
   applyTheme(currentTheme);
   applyLanguage(currentLang);
   measureMarquee();

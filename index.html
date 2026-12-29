@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Loma Salon — Haircuts, Fades &amp; Beard Care | Suez</title>
+  <meta name="description" content="Loma Salon in Al-Zarayir, next to Al-Huda Mosque, Suez. Haircuts, fades, and beard care by appointment." />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+
+  <!-- English: Instrument Serif (display, upright only) + Inter (plain). Arabic: Alexandria (single clean font). -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="is-loading">
+
+  <!-- Intro Curtain featuring transparent black Loma Salon logo on pure white -->
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="preloader__inner">
+      <div class="preloader__logo-frame">
+        <img src="assets/logo-black-transparent.png" alt="Loma Salon" class="preloader__logo" width="92" height="92" />
+      </div>
+      <div class="preloader__meta">
+        <span class="preloader__name" data-i18n="brandName">Loma Salon</span>
+        <div class="preloader__track">
+          <div class="preloader__bar" id="preloaderBar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fixed Navigation (Frameless logo & frameless icon controls) -->
+  <header class="site-header" id="siteHeader">
+    <div class="container site-header__inner">
+      <a href="#top" class="brand" aria-label="Loma Salon Home">
+        <span class="brand__mark">
+          <img src="assets/logo-black-transparent.png" alt="Loma Salon Logo" class="logo-for-light" width="38" height="38" />
+          <img src="assets/logo-white-transparent.png" alt="Loma Salon Logo" class="logo-for-dark" width="38" height="38" />
+        </span>
+        <span class="brand__text" data-i18n="brandName">Loma Salon</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#services" class="nav-link" data-i18n="navServices">Services</a>
+        <a href="#craft" class="nav-link" data-i18n="navCraft">Details</a>
+        <a href="#space" class="nav-link" data-i18n="navSpace">The Shop</a>
+        <a href="#barbers" class="nav-link" data-i18n="navBarbers">Barbers</a>
+        <a href="#visit" class="nav-link" data-i18n="navVisit">Visit</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-control" id="langToggle" aria-label="Switch language">عربي</button>
+        <button type="button" class="icon-control" id="themeToggle" aria-label="Switch color theme" title="Switch theme">
+          <svg class="theme-icon theme-icon--moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg class="theme-icon theme-icon--sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="btn btn--primary btn--roll magnetic header-book-btn" data-open-booking>
+          <span class="btn__roll-wrap">
+            <span class="btn__roll-text" data-i18n="bookAppointment">Book Appointment</span>
+            <span class="btn__roll-text" aria-hidden="true" data-i18n="bookAppointment">Book Appointment</span>
+          </span>
+        </button>
+
+        <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div class="mobile-nav" id="mobileNav" aria-hidden="true">
+    <div class="mobile-nav__inner container">
+      <nav class="mobile-nav__links">
+        <a href="#services" class="mobile-nav__link" data-i18n="navServices">Services</a>
+        <a href="#craft" class="mobile-nav__link" data-i18n="navCraft">Details</a>
+        <a href="#space" class="mobile-nav__link" data-i18n="navSpace">The Shop</a>
+        <a href="#barbers" class="mobile-nav__link" data-i18n="navBarbers">Barbers</a>
+        <a href="#visit" class="mobile-nav__link" data-i18n="navVisit">Visit</a>
+      </nav>
+      <div class="mobile-nav__footer">
+        <button type="button" class="btn btn--primary btn--full" data-open-booking data-i18n="bookAppointment">Book Appointment</button>
+        <p class="mobile-nav__hours" data-i18n="mobileAddress">Al-Zarayir, next to Al-Huda Mosque, Suez — Daily 12:00 – 00:00</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main id="top">
+
+    <!-- 1. FULL-BLEED BRIGHT STUDIO HERO (White background blends seamlessly with frameless logo) -->
+    <section class="hero" aria-label="Introduction">
+      <div class="hero__media" data-hero-parallax>
+        <img src="assets/images/hero-light.jpg" alt="Barber performing a haircut inside Loma Salon" class="hero__img" />
+        <div class="hero__scrim"></div>
+      </div>
+
+      <div class="container hero__content">
+        <div class="hero__text-col">
+          <h1 class="hero__title">
+            <span class="line-mask"><span class="line-inner" data-hero-reveal data-i18n="heroLine1">Haircuts,</span></span>
+            <span class="line-mask"><span class="line-inner" data-hero-reveal data-i18n="heroLine2">fades &amp;</span></span>
+            <span class="line-mask"><span class="line-inner" data-hero-reveal data-i18n="heroLine3">beard care.</span></span>
+          </h1>
+
+          <p class="hero__desc" data-hero-fade data-i18n="heroDesc">
+            Loma Salon in Al-Zarayir, Suez. Haircuts, fades, beard trimming, and hot towel shaves by appointment.
+          </p>
+
+          <div class="hero__cta-row" data-hero-fade>
+            <button type="button" class="btn btn--primary btn--lg btn--roll magnetic" data-open-booking>
+              <span class="btn__roll-wrap">
+                <span class="btn__roll-text" data-i18n="heroCtaPrimary">Book Appointment</span>
+                <span class="btn__roll-text" aria-hidden="true" data-i18n="heroCtaPrimary">Book Appointment</span>
+              </span>
+            </button>
+            <a href="#services" class="btn btn--outline btn--lg btn--roll magnetic">
+              <span class="btn__roll-wrap">
+                <span class="btn__roll-text" data-i18n="heroCtaSecondary">Services &amp; Prices</span>
+                <span class="btn__roll-text" aria-hidden="true" data-i18n="heroCtaSecondary">Services &amp; Prices</span>
+              </span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero__scroll-hint" data-hero-fade aria-hidden="true">
+        <span data-i18n="scrollHint">Scroll</span>
+        <span class="hero__scroll-line"></span>
+      </div>
+    </section>
+
+    <!-- 2. SCROLL-VELOCITY MARQUEE STRIP -->
+    <div class="marquee" aria-hidden="true" dir="ltr">
+      <div class="marquee__track" id="marqueeTrack">
+        <div class="marquee__group">
+          <span data-i18n="marquee1">Haircuts</span>
+          <span class="marquee__sep">/</span>
+          <span data-i18n="marquee2">Skin Fades</span>
+          <span class="marquee__sep">/</span>
+          <span data-i18n="marquee3">Beard Care</span>
+          <span class="marquee__sep">/</span>
+          <span data-i18n="marquee4">Hot Towel Shaves</span>
+          <span class="marquee__sep">/</span>
+          <span data-i18n="marquee5">Al-Zarayir, Suez</span>
+          <span class="marquee__sep">/</span>
+        </div>
+        <div class="marquee__group">
+          <span data-i18n="marquee1">Haircuts</span>
+          <span class="marquee__sep">/</span>
+          <span data-i18n="marquee2">Skin Fades</span>
+          <span class="marquee__sep">/</span>
+          <span data-i18n="marquee3">Beard Care</span>
+          <span class="marquee__sep">/</span>
+          <span data-i18n="marquee4">Hot Towel Shaves</span>
+          <span class="marquee__sep">/</span>
+          <span data-i18n="marquee5">Al-Zarayir, Suez</span>
+          <span class="marquee__sep">/</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. SERVICES & TRANSPARENT PRICING -->
+    <section class="section section--surface" id="services">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title" data-reveal-lines data-i18n="servicesTitle">Services</h2>
+          <p class="section-lead" data-reveal-fade data-i18n="servicesLead">
+            Choose your service and book your time slot directly.
+          </p>
+        </div>
+
+        <div class="services-layout">
+          <div class="services-list" id="servicesList">
+            <article class="service-row is-active" data-service-item data-image="assets/images/service-haircut.jpg" data-service-key="srv1Title">
+              <div class="service-row__main">
+                <span class="service-row__num">01</span>
+                <div class="service-row__info">
+                  <h3 class="service-row__title" data-i18n="srv1Title">Haircut</h3>
+                  <p class="service-row__desc" data-i18n="srv1Desc">Scissor and clipper haircut tailored to your style, with wash and styling.</p>
+                </div>
+              </div>
+              <div class="service-row__meta">
+                <span class="service-row__duration" data-i18n="srv1Dur">45 min</span>
+                <span class="service-row__price" data-i18n="srv1Price">180 EGP</span>
+                <button type="button" class="service-row__book" data-open-booking data-preset-service="Haircut" data-i18n="bookBtn">Book</button>
+              </div>
+            </article>
+
+            <article class="service-row" data-service-item data-image="assets/images/hero-light.jpg" data-service-key="srv2Title">
+              <div class="service-row__main">
+                <span class="service-row__num">02</span>
+                <div class="service-row__info">
+                  <h3 class="service-row__title" data-i18n="srv2Title">Skin Fade</h3>
+                  <p class="service-row__desc" data-i18n="srv2Desc">Zero fade smoothly blended into scissor work on top.</p>
+                </div>
+              </div>
+              <div class="service-row__meta">
+                <span class="service-row__duration" data-i18n="srv2Dur">50 min</span>
+                <span class="service-row__price" data-i18n="srv2Price">200 EGP</span>
+                <button type="button" class="service-row__book" data-open-booking data-preset-service="Skin Fade" data-i18n="bookBtn">Book</button>
+              </div>
+            </article>
+
+            <article class="service-row" data-service-item data-image="assets/images/service-beard.jpg" data-service-key="srv3Title">
+              <div class="service-row__main">
+                <span class="service-row__num">03</span>
+                <div class="service-row__info">
+                  <h3 class="service-row__title" data-i18n="srv3Title">Beard Trim &amp; Lineup</h3>
+                  <p class="service-row__desc" data-i18n="srv3Desc">Beard shaping, tapering, and straight-razor cheek and neck lineup.</p>
+                </div>
+              </div>
+              <div class="service-row__meta">
+                <span class="service-row__duration" data-i18n="srv3Dur">30 min</span>
+                <span class="service-row__price" data-i18n="srv3Price">100 EGP</span>
+                <button type="button" class="service-row__book" data-open-booking data-preset-service="Beard Trim & Lineup" data-i18n="bookBtn">Book</button>
+              </div>
+            </article>
+
+            <article class="service-row" data-service-item data-image="assets/images/service-beard.jpg" data-service-key="srv4Title">
+              <div class="service-row__main">
+                <span class="service-row__num">04</span>
+                <div class="service-row__info">
+                  <h3 class="service-row__title" data-i18n="srv4Title">Hot Towel Shave</h3>
+                  <p class="service-row__desc" data-i18n="srv4Desc">Warm steamed towels, lather, straight-razor shave, and cold towel finish.</p>
+                </div>
+              </div>
+              <div class="service-row__meta">
+                <span class="service-row__duration" data-i18n="srv4Dur">40 min</span>
+                <span class="service-row__price" data-i18n="srv4Price">150 EGP</span>
+                <button type="button" class="service-row__book" data-open-booking data-preset-service="Hot Towel Shave" data-i18n="bookBtn">Book</button>
+              </div>
+            </article>
+
+            <article class="service-row" data-service-item data-image="assets/images/space-light.jpg" data-service-key="srv5Title">
+              <div class="service-row__main">
+                <span class="service-row__num">05</span>
+                <div class="service-row__info">
+                  <h3 class="service-row__title" data-i18n="srv5Title">Haircut &amp; Beard</h3>
+                  <p class="service-row__desc" data-i18n="srv5Desc">Full haircut or skin fade paired with beard trim, hot towel, and razor lineup.</p>
+                </div>
+              </div>
+              <div class="service-row__meta">
+                <span class="service-row__duration" data-i18n="srv5Dur">75 min</span>
+                <span class="service-row__price" data-i18n="srv5Price">280 EGP</span>
+                <button type="button" class="service-row__book" data-open-booking data-preset-service="Haircut & Beard" data-i18n="bookBtn">Book</button>
+              </div>
+            </article>
+          </div>
+
+          <div class="services-preview">
+            <div class="services-preview__frame reveal-media" data-reveal-media>
+              <img src="assets/images/service-haircut.jpg" alt="Loma Salon service preview" id="servicePreviewImg" />
+            </div>
+            <div class="services-preview__caption">
+              <span id="servicePreviewLabel" data-i18n="srv1Title">Haircut</span>
+              <span data-i18n="byAppointment">By Appointment</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. DETAILS SECTION -->
+    <section class="section section--alt" id="craft">
+      <div class="container">
+        <div class="craft-header">
+          <h2 class="section-title" data-reveal-lines data-i18n="craftTitle">Attention to detail.</h2>
+          <p class="section-lead" data-reveal-fade data-i18n="craftLead">
+            Clean cuts, sterilized tools, and consistent care on every visit.
+          </p>
+        </div>
+
+        <div class="craft-grid">
+          <figure class="craft-card" data-reveal-fade>
+            <div class="craft-card__media reveal-media" data-reveal-media>
+              <img src="assets/images/service-haircut.jpg" alt="Haircut detail" data-parallax="0.08" />
+            </div>
+            <figcaption class="craft-card__body">
+              <h3 class="craft-card__title" data-i18n="craft1Title">Tailored haircuts</h3>
+              <p class="craft-card__text" data-i18n="craft1Text">Shaped to fit your hair type and natural growth so it stays neat between visits.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="craft-card craft-card--offset" data-reveal-fade>
+            <div class="craft-card__media reveal-media" data-reveal-media>
+              <img src="assets/images/service-beard.jpg" alt="Hot towel shave detail" data-parallax="0.12" />
+            </div>
+            <figcaption class="craft-card__body">
+              <h3 class="craft-card__title" data-i18n="craft2Title">Beard &amp; towel care</h3>
+              <p class="craft-card__text" data-i18n="craft2Text">Warm towels, fresh single-use blades, and clean beard lines.</p>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. EXPANDING STUDIO SPACE SHOWCASE (Bright White Studio) -->
+    <section class="space-showcase" id="space" aria-label="Inside Loma Salon">
+      <div class="space-showcase__container" id="spaceExpand">
+        <div class="space-showcase__media">
+          <img src="assets/images/space-light.jpg" alt="Inside Loma Salon — minimalist bright studio with three barber chairs" data-parallax="0.1" />
+          <div class="space-showcase__scrim"></div>
+        </div>
+        <div class="container space-showcase__overlay">
+          <h2 class="space-showcase__title" data-reveal-lines data-i18n="spaceTitle">Three chairs.<br />Calm space.</h2>
+          <p class="space-showcase__text" data-reveal-fade data-i18n="spaceText">
+            A quiet, bright barbershop in Al-Zarayir, Suez designed for a comfortable appointment.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. THE 3 BARBERS (Clean cards: Photo placeholder + Name + Book button — No extra bio text, Kareem removed as Manager) -->
+    <section class="section section--surface" id="barbers">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title" data-reveal-lines data-i18n="barbersTitle">Barbers</h2>
+          <p class="section-lead" data-reveal-fade data-i18n="barbersLead">
+            Choose your barber when booking your appointment.
+          </p>
+        </div>
+
+        <div class="barbers-grid">
+          <!-- 1. Islam Salah (Loma) -->
+          <article class="barber-card" data-reveal-fade>
+            <div class="barber-card__media reveal-media" data-reveal-media>
+              <img src="assets/images/barber-portrait.jpg" alt="Islam Salah (Loma)" />
+              <span class="barber-card__index">01</span>
+            </div>
+            <div class="barber-card__body">
+              <h3 class="barber-card__name" data-i18n="barber1Name">Islam Salah (Loma)</h3>
+              <button type="button" class="barber-card__btn" data-open-booking data-preset-barber="Islam Salah (Loma)" data-i18n="bookWithIslam">Book with Islam</button>
+            </div>
+          </article>
+
+          <!-- 2. Omar Hany -->
+          <article class="barber-card" data-reveal-fade>
+            <div class="barber-card__media reveal-media" data-reveal-media>
+              <img src="assets/images/hero-light.jpg" alt="Omar Hany" />
+              <span class="barber-card__index">02</span>
+            </div>
+            <div class="barber-card__body">
+              <h3 class="barber-card__name" data-i18n="barber2Name">Omar Hany</h3>
+              <button type="button" class="barber-card__btn" data-open-booking data-preset-barber="Omar Hany" data-i18n="bookWithOmar">Book with Omar</button>
+            </div>
+          </article>
+
+          <!-- 3. Mohamed Elshahat -->
+          <article class="barber-card" data-reveal-fade>
+            <div class="barber-card__media reveal-media" data-reveal-media>
+              <img src="assets/images/service-haircut.jpg" alt="Mohamed Elshahat" />
+              <span class="barber-card__index">03</span>
+            </div>
+            <div class="barber-card__body">
+              <h3 class="barber-card__name" data-i18n="barber3Name">Mohamed Elshahat</h3>
+              <button type="button" class="barber-card__btn" data-open-booking data-preset-barber="Mohamed Elshahat" data-i18n="bookWithMohamed">Book with Mohamed</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="standards-row" data-reveal-fade>
+          <div class="standard-item">
+            <span class="standard-item__val">3</span>
+            <span class="standard-item__label" data-i18n="stat1">Barbers</span>
+          </div>
+          <div class="standard-item">
+            <span class="standard-item__val" data-i18n="stat2Val">45 min</span>
+            <span class="standard-item__label" data-i18n="stat2">Per appointment</span>
+          </div>
+          <div class="standard-item">
+            <span class="standard-item__val">100%</span>
+            <span class="standard-item__label" data-i18n="stat3">Sterilized tools</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. VISIT & SUEZ LOCATION -->
+    <section class="section section--alt" id="visit">
+      <div class="container">
+        <div class="visit-cta">
+          <div class="visit-cta__logo">
+            <img src="assets/logo-black-transparent.png" alt="Loma Salon" class="logo-for-light" width="64" height="64" />
+            <img src="assets/logo-white-transparent.png" alt="Loma Salon" class="logo-for-dark" width="64" height="64" />
+          </div>
+          <h2 class="visit-cta__title" data-reveal-lines data-i18n="visitTitle">Book your appointment.</h2>
+          <p class="visit-cta__lead" data-reveal-fade data-i18n="visitLead">
+            Select your service, barber, and preferred time in under a minute.
+          </p>
+          <button type="button" class="btn btn--primary btn--lg btn--roll magnetic" data-open-booking>
+            <span class="btn__roll-wrap">
+              <span class="btn__roll-text" data-i18n="visitCta">Book Now</span>
+              <span class="btn__roll-text" aria-hidden="true" data-i18n="visitCta">Book Now</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="visit-info" data-reveal-fade>
+          <div class="visit-col">
+            <h3 class="visit-col__title" data-i18n="locTitle">Location</h3>
+            <p class="visit-col__text" data-i18n="locText">Al-Zarayir Area, next to Al-Huda Mosque<br />Suez, Egypt</p>
+          </div>
+          <div class="visit-col">
+            <h3 class="visit-col__title" data-i18n="hoursTitle">Opening Hours</h3>
+            <p class="visit-col__text" data-i18n="hoursText">Saturday – Thursday: 12:00 – 00:00<br />Friday: 14:00 – 01:00</p>
+          </div>
+          <div class="visit-col">
+            <h3 class="visit-col__title" data-i18n="contactTitle">Contact</h3>
+            <p class="visit-col__text">
+              <a href="tel:+201000000000" dir="ltr">+20 100 000 0000</a><br />
+              <a href="mailto:hello@lomasalon.com" dir="ltr">hello@lomasalon.com</a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <div class="site-footer__brand">
+        <span class="brand__mark brand__mark--sm">
+          <img src="assets/logo-white-transparent.png" alt="Loma Salon" width="30" height="30" />
+        </span>
+        <span data-i18n="brandName">Loma Salon</span>
+      </div>
+      <div class="site-footer__links">
+        <a href="#services" data-i18n="navServices">Services</a>
+        <a href="#craft" data-i18n="navCraft">Details</a>
+        <a href="#space" data-i18n="navSpace">The Shop</a>
+        <a href="#barbers" data-i18n="navBarbers">Barbers</a>
+        <a href="#visit" data-i18n="navVisit">Visit</a>
+      </div>
+      <p class="site-footer__copy">&copy; <span id="currentYear"></span> <span data-i18n="footerCopy">Loma Salon — Al-Zarayir, Suez.</span></p>
+    </div>
+  </footer>
+
+  <!-- Slide-Over Booking Drawer -->
+  <div class="booking-backdrop" id="bookingBackdrop" aria-hidden="true"></div>
+  <aside class="booking-drawer" id="bookingDrawer" aria-hidden="true" role="dialog" aria-labelledby="bookingTitle">
+    <div class="booking-drawer__head">
+      <div class="booking-drawer__brand">
+        <img src="assets/logo-black-transparent.png" alt="Loma Salon" class="logo-for-light" width="32" height="32" />
+        <img src="assets/logo-white-transparent.png" alt="Loma Salon" class="logo-for-dark" width="32" height="32" />
+        <h2 id="bookingTitle" data-i18n="drawerTitle">Book an Appointment</h2>
+      </div>
+      <button type="button" class="booking-drawer__close" id="closeBooking" aria-label="Close booking panel">&times;</button>
+    </div>
+
+    <div class="booking-drawer__body">
+      <form id="bookingForm" class="booking-form" novalidate>
+        <div class="form-group">
+          <label for="bookingService" data-i18n="lblService">Service</label>
+          <select id="bookingService" name="service" required>
+            <option value="Haircut" data-i18n="optSrv1">Haircut — 45 min — 180 EGP</option>
+            <option value="Skin Fade" data-i18n="optSrv2">Skin Fade — 50 min — 200 EGP</option>
+            <option value="Beard Trim & Lineup" data-i18n="optSrv3">Beard Trim &amp; Lineup — 30 min — 100 EGP</option>
+            <option value="Hot Towel Shave" data-i18n="optSrv4">Hot Towel Shave — 40 min — 150 EGP</option>
+            <option value="Haircut & Beard" data-i18n="optSrv5">Haircut &amp; Beard — 75 min — 280 EGP</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="bookingBarber" data-i18n="lblBarber">Barber</label>
+          <select id="bookingBarber" name="barber" required>
+            <option value="Islam Salah (Loma)" data-i18n="optBarber1">Islam Salah (Loma)</option>
+            <option value="Omar Hany" data-i18n="optBarber2">Omar Hany</option>
+            <option value="Mohamed Elshahat" data-i18n="optBarber3">Mohamed Elshahat</option>
+            <option value="Any Available Barber" data-i18n="optBarberAny">First Available Barber</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="bookingDate" data-i18n="lblDate">Date</label>
+            <input type="date" id="bookingDate" name="date" required />
+          </div>
+          <div class="form-group">
+            <label for="bookingTime" data-i18n="lblTime">Time</label>
+            <select id="bookingTime" name="time" required>
+              <option value="12:00">12:00</option>
+              <option value="13:30">13:30</option>
+              <option value="15:00">15:00</option>
+              <option value="16:30">16:30</option>
+              <option value="18:00">18:00</option>
+              <option value="19:30">19:30</option>
+              <option value="21:00">21:00</option>
+              <option value="22:30">22:30</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="bookingName" data-i18n="lblName">Full Name</label>
+          <input type="text" id="bookingName" name="name" placeholder="Ahmed Tarek" data-i18n-placeholder="phName" required />
+        </div>
+
+        <div class="form-group">
+          <label for="bookingPhone" data-i18n="lblPhone">Phone Number</label>
+          <input type="tel" id="bookingPhone" name="phone" placeholder="010 1234 5678" data-i18n-placeholder="phPhone" required />
+        </div>
+
+        <div class="form-group">
+          <label for="bookingNotes" data-i18n="lblNotes">Notes (optional)</label>
+          <textarea id="bookingNotes" name="notes" rows="3" placeholder="Any preference for your haircut or beard" data-i18n-placeholder="phNotes"></textarea>
+        </div>
+
+        <p class="form-error" id="bookingError" role="alert"></p>
+
+        <button type="submit" class="btn btn--primary btn--full btn--lg" data-i18n="confirmBtn">Confirm Reservation</button>
+      </form>
+
+      <div class="booking-success" id="bookingSuccess" hidden>
+        <div class="booking-success__logo">
+          <img src="assets/logo-black-transparent.png" alt="Loma Salon" class="logo-for-light" width="52" height="52" />
+          <img src="assets/logo-white-transparent.png" alt="Loma Salon" class="logo-for-dark" width="52" height="52" />
+        </div>
+        <h3 data-i18n="successTitle">Appointment Confirmed</h3>
+        <p id="bookingSummary"></p>
+        <p class="booking-success__note" data-i18n="successNote">Al-Zarayir, next to Al-Huda Mosque, Suez. Please arrive 5 minutes before your time.</p>
+        <button type="button" class="btn btn--primary btn--full" id="bookingReset" data-i18n="bookAnother">Book Another Time</button>
+      </div>
+    </div>
+  </aside>
+
+  <script src="js/motion.js"></script>
+</body>
+</html>

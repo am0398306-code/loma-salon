@@ -160,15 +160,19 @@
   }
 
   if (guardForm) {
-    guardForm.addEventListener('submit', (e) => {
+    guardForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const staff = DB.verifyStaffCode(guardInput?.value || '');
+      const submitBtn = guardForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      const staff = await DB.verifyStaffCode(guardInput?.value || '');
+      if (submitBtn) submitBtn.disabled = false;
       if (!staff || staff.role !== 'manager') {
         if (guardError) guardError.textContent = I18N[currentLang].invalidCode;
         return;
       }
       if (guardError) guardError.textContent = '';
       checkAuth();
+      await DB.syncStaffBookings();
       renderAll();
     });
   }

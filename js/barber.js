@@ -22,9 +22,9 @@
       invalidCode: 'Invalid code for this barber page.',
       guestSiteBtn: 'Guest Site',
       logoutBtn: 'Sign Out',
-      bookingsHeading: (name) => `${name} — Bookings`,
-      bookingsSub: (count) => `${count} booking message(s) in your inbox`,
-      emptyInbox: 'No bookings yet. New appointments booked with you will appear here automatically.',
+      bookingsHeading: (name) => `${name} — Today's Bookings`,
+      bookingsSub: (count, todayStr) => `Daily log (${todayStr}) — resets every day at 12:00 AM · ${count} booking(s)`,
+      emptyInbox: 'No bookings for today yet. New appointments booked with you will appear here automatically.',
       bookingNum: (n) => `Booking #${n}`,
       subjectTpl: (client, service) => `New Booking — ${client} (${service})`,
       lblClient: 'Client Name',
@@ -55,9 +55,9 @@
       invalidCode: 'الكود غير صحيح أو غير مخصص للصفحة دي.',
       guestSiteBtn: 'صفحة العملاء',
       logoutBtn: 'تسجيل خروج',
-      bookingsHeading: (name) => `حجوزات ${name}`,
-      bookingsSub: (count) => `عدد رسائل الحجز عندك: ${count}`,
-      emptyInbox: 'مفيش حجوزات دلوقتي. أي عميل يحجز معاك هتوصلك رسالته هنا فوراً.',
+      bookingsHeading: (name) => `حجوزات ${name} اليوم`,
+      bookingsSub: (count, todayStr) => `سجل اليوم (${todayStr}) — بيتجدد تلقائياً كل يوم بعد 12:00 ص · العدد: ${count}`,
+      emptyInbox: 'مفيش حجوزات لليوم لسه. أي عميل يحجز معاك هتوصلك رسالته هنا فوراً.',
       bookingNum: (n) => `حجز رقم #${n}`,
       subjectTpl: (client, service) => `رسالة حجز جديد — ${client} (${service})`,
       lblClient: 'اسم العميل',
@@ -207,9 +207,10 @@
     const subEl = document.getElementById('barberPageSub');
     const listEl = document.getElementById('barberInboxList');
 
+    const todayCairo = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
     document.title = `${dict.brandName} — ${barberName}`;
     if (titleEl) titleEl.textContent = dict.bookingsHeading(barberName);
-    if (subEl) subEl.textContent = dict.bookingsSub(bookings.length);
+    if (subEl) subEl.textContent = dict.bookingsSub(bookings.length, todayCairo);
     if (!listEl) return;
 
     listEl.innerHTML = '';

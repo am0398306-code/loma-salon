@@ -14,6 +14,8 @@
 
   const SUPABASE_URL = 'https://puvpypytenkenbltdchi.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_y3THAeKUTkORtd8F4NRY_A_aPUQHh1j';
+  // Paste your Google Apps Script Web App URL here to auto-log every booking (+1 forever) to Google Sheets
+  const SHEET_WEBHOOK_URL = '';
 
   const STORAGE_KEYS = {
     SERVICES: 'loma_cloud_services_cache_v3',
@@ -367,6 +369,28 @@
       if (!bookedSlotsByDate[booking.date]) bookedSlotsByDate[booking.date] = new Set();
       bookedSlotsByDate[booking.date].add(`${booking.barberId}|${booking.time}`);
       notifyChange('slots');
+
+      // Fire-and-forget sync to Google Sheet (+1 lifetime haircuts, no limit)
+      if (SHEET_WEBHOOK_URL) {
+        try {
+          fetch(SHEET_WEBHOOK_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              clientPhone: clientPhone,
+              clientName: booking.clientName,
+              barberNameAr: booking.barberNameAr,
+              barberNameEn: booking.barberNameEn,
+              serviceNameAr: booking.serviceNameAr,
+              serviceNameEn: booking.serviceNameEn,
+              date: booking.date,
+              time: booking.time,
+            }),
+          }).catch(() => {});
+        } catch (_) {}
+      }
+
       return { ok: true, booking };
     } catch (_) {
       return { ok: false, error: 'NETWORK_ERROR' };

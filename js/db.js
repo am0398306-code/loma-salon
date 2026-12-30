@@ -276,6 +276,46 @@
     } catch (_) {}
   }
 
+  async function checkLoyaltyStatus(phone) {
+    const digits = String(phone || '').replace(/\D/g, '');
+    if (digits.length < 8) {
+      return { completedCount: 0, nextVisitNumber: 1, isNextFree: false };
+    }
+    try {
+      const res = await sbRpc('check_loyalty_status', { p_phone: phone });
+      const row = Array.isArray(res.data) ? res.data[0] : res.data;
+      if (res.ok && row) {
+        return {
+          completedCount: Number(row.completed_count) || 0,
+          nextVisitNumber: Number(row.next_visit_number) || 1,
+          isNextFree: Boolean(row.is_next_free),
+        };
+      }
+    } catch (_) {}
+    return { completedCount: 0, nextVisitNumber: 1, isNextFree: false };
+  }
+
+  async function fetchManagerLoyalty() {
+    const code = getSessionCode();
+    if (!code) return [];
+    try {
+      const res = await sbRpc('get_manager_loyalty', { p_code: code });
+      if (res.ok && Array.isArray(res.data)) {
+        return res.data.map((r) => ({
+          phoneDigits: r.phone_digits,
+          clientPhone: r.client_phone,
+          clientName: r.client_name,
+          completedCount: Number(r.completed_count) || 0,
+          totalBookings: Number(r.total_bookings) || 0,
+          lastBookingDate: r.last_booking_date,
+          daysSinceLast: Number(r.days_since_last) || 0,
+          isNextFree: Boolean(r.is_next_free),
+        }));
+      }
+    } catch (_) {}
+    return [];
+  }
+
   function isSlotTaken(barberId, date, time) {
     const set = bookedSlotsByDate[date];
     if (!set) return false;
@@ -511,6 +551,8 @@
     syncServices,
     syncStaffBookings,
     fetchBookedSlots,
+    checkLoyaltyStatus,
+    fetchManagerLoyalty,
     getServices,
     updateService,
     addService,

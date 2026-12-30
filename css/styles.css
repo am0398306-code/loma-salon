@@ -1886,6 +1886,43 @@ html[dir="rtl"] .gate-card__title {
   border-radius: 14px;
 }
 
+/* Booking Total / 5th Visit Free Loyalty Summary */
+.booking-total-box {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--drawer-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.booking-total-box__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.booking-total-box__label {
+  font-size: 14px;
+  color: var(--drawer-muted);
+}
+
+.booking-total-box__price {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--drawer-text);
+}
+
+.booking-total-box__reason {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--drawer-text);
+  padding-top: 4px;
+  border-top: 1px solid var(--drawer-border);
+}
+
 /* Booking Number Badge inside confirmation */
 .booking-number-badge {
   display: inline-flex;

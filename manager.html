@@ -84,9 +84,10 @@
         </div>
       </div>
 
-      <!-- Main Tabs: All Bookings | Edit Services & Prices -->
+      <!-- Main Tabs: All Bookings | Loyalty (10+ Days) | Edit Services & Prices -->
       <div class="portal-tabs" role="tablist">
         <button type="button" class="portal-tab is-active" id="tabBookings" role="tab" aria-selected="true" data-i18n="tabBookings">كل الحجوزات</button>
+        <button type="button" class="portal-tab" id="tabLoyalty" role="tab" aria-selected="false" data-i18n="tabLoyalty">نظام الولاء (+10 أيام)</button>
         <button type="button" class="portal-tab" id="tabServices" role="tab" aria-selected="false" data-i18n="tabServices">تعديل الخدمات والأسعار</button>
       </div>
 
@@ -101,7 +102,16 @@
         <div class="inbox-list" id="mgrInboxList"></div>
       </section>
 
-      <!-- Panel 2: Edit Services, Styles, Prices & Descriptions -->
+      <!-- Panel 2: Loyalty & Inactive 10+ Days Clients -->
+      <section id="panelLoyalty" hidden>
+        <div class="portal-tabs" id="loyaltyFilters">
+          <button type="button" class="portal-tab is-active" data-lfilter="inactive10" data-i18n="lFilterInactive">غايبين +10 أيام</button>
+          <button type="button" class="portal-tab" data-lfilter="all" data-i18n="lFilterAll">كل العملاء</button>
+        </div>
+        <div class="inbox-list" id="mgrLoyaltyList"></div>
+      </section>
+
+      <!-- Panel 3: Edit Services, Styles, Prices & Descriptions -->
       <section id="panelServices" hidden>
         <div class="portal-actions" style="margin-bottom: 24px;">
           <button type="button" class="btn btn--primary btn--sm" id="addServiceBtn"><span data-i18n="addServiceBtn">+ إضافة خدمة / ستايل جديد</span></button>

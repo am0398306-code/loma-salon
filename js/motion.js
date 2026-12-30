@@ -108,9 +108,12 @@
       lblName: 'Full Name',
       phName: 'Ahmed Tarek',
       lblPhone: 'Phone Number',
-      phPhone: '010 1234 5678',
+      phPhone: 'Please enter your WhatsApp-linked phone number',
       lblNotes: 'Notes (optional)',
       phNotes: 'Any preference for your haircut or beard',
+      totalLabel: 'Total',
+      freeFifthReason: 'Free (0 EGP) — Your 5th visit loyalty reward after 4 completed haircuts.',
+      visitProgressReason: (n) => `Visit ${n} of 5 — Your 5th haircut is free.`,
       confirmBtn: 'Confirm Reservation',
       sendingBtn: 'Booking...',
       errMissing: 'Please enter your name, phone number, and preferred date.',
@@ -221,9 +224,12 @@
       lblName: 'الاسم',
       phName: 'أحمد طارق',
       lblPhone: 'رقم الموبايل',
-      phPhone: '010 1234 5678',
+      phPhone: 'برجاء إدخال الرقم المربوط بالواتساب',
       lblNotes: 'ملاحظات (اختياري)',
       phNotes: 'أي ملاحظة خاصة بالقصة أو الدقن',
+      totalLabel: 'الإجمالي',
+      freeFifthReason: 'مجاناً (0 ج.م) — هديتك في الزيارة الخامسة بعد 4 حلقات مكتملة.',
+      visitProgressReason: (n) => `دي زيارتك رقم ${n} من 5 — الحلاقة الخامسة مجاناً.`,
       confirmBtn: 'تأكيد الحجز',
       sendingBtn: 'جاري الحجز...',
       errMissing: 'من فضلك اكتب الاسم ورقم الموبايل واختار اليوم.',
@@ -412,6 +418,7 @@
 
     renderServices();
     renderAvailableTimeSlots();
+    updateBookingTotalUI();
     requestAnimationFrame(measureMarquee);
   }
 
@@ -700,11 +707,62 @@
   const bookingBarberSelect = document.getElementById('bookingBarber');
   const bookingDateInput = document.getElementById('bookingDate');
   const bookingTimeSelect = document.getElementById('bookingTime');
+  const bookingPhoneInput = document.getElementById('bookingPhone');
+  const bookingTotalPrice = document.getElementById('bookingTotalPrice');
+  const bookingTotalReason = document.getElementById('bookingTotalReason');
   const bookingError = document.getElementById('bookingError');
   const bookingSuccess = document.getElementById('bookingSuccess');
   const bookingSummary = document.getElementById('bookingSummary');
   const bookingNumberBadge = document.getElementById('bookingNumberBadge');
   const bookingReset = document.getElementById('bookingReset');
+
+  let currentLoyalty = { completedCount: 0, nextVisitNumber: 1, isNextFree: false };
+  let loyaltyTimer = null;
+
+  function updateBookingTotalUI() {
+    if (!DB || !bookingTotalPrice) return;
+    const dict = I18N[currentLang];
+    const services = DB.getServices();
+    const selectedId = bookingServiceSelect ? bookingServiceSelect.value : '';
+    const srv = services.find((s) => s.id === selectedId) || services[0];
+    const basePrice = srv ? srv.priceEgp : 0;
+
+    if (currentLoyalty.isNextFree) {
+      bookingTotalPrice.textContent = `0 ${dict.egpUnit}`;
+      if (bookingTotalReason) {
+        bookingTotalReason.textContent = dict.freeFifthReason;
+        bookingTotalReason.hidden = false;
+      }
+    } else {
+      bookingTotalPrice.textContent = `${basePrice} ${dict.egpUnit}`;
+      if (bookingTotalReason) {
+        if (currentLoyalty.completedCount > 0) {
+          bookingTotalReason.textContent = dict.visitProgressReason(currentLoyalty.nextVisitNumber);
+          bookingTotalReason.hidden = false;
+        } else {
+          bookingTotalReason.textContent = '';
+          bookingTotalReason.hidden = true;
+        }
+      }
+    }
+  }
+
+  async function refreshLoyaltyForPhone() {
+    if (!DB || !bookingPhoneInput) return;
+    currentLoyalty = await DB.checkLoyaltyStatus(bookingPhoneInput.value);
+    updateBookingTotalUI();
+  }
+
+  if (bookingServiceSelect) {
+    bookingServiceSelect.addEventListener('change', updateBookingTotalUI);
+  }
+  if (bookingPhoneInput) {
+    bookingPhoneInput.addEventListener('input', () => {
+      window.clearTimeout(loyaltyTimer);
+      loyaltyTimer = window.setTimeout(refreshLoyaltyForPhone, 320);
+    });
+    bookingPhoneInput.addEventListener('blur', refreshLoyaltyForPhone);
+  }
 
   if (bookingDateInput) {
     const today = new Date();
@@ -776,6 +834,7 @@
       await DB?.fetchBookedSlots(bookingDateInput.value);
     }
     renderAvailableTimeSlots();
+    updateBookingTotalUI();
 
     if (bookingBackdrop) {
       bookingBackdrop.classList.add('is-open');
@@ -906,6 +965,8 @@
       }
       renderServices();
       renderAvailableTimeSlots();
+      currentLoyalty = { completedCount: 0, nextVisitNumber: 1, isNextFree: false };
+      updateBookingTotalUI();
       bookingForm.hidden = false;
       bookingSuccess.hidden = true;
     });

@@ -26,7 +26,21 @@
       guestSiteBtn: 'Guest Site',
       logoutBtn: 'Sign Out',
       tabBookings: 'All Bookings',
+      tabLoyalty: 'Loyalty (10+ Days)',
       tabServices: 'Edit Styles & Prices',
+      lFilterInactive: 'Inactive 10+ Days',
+      lFilterAll: 'All Clients',
+      lEmptyInactive: 'No clients have been inactive for more than 10 days right now.',
+      lEmptyAll: 'No clients recorded yet.',
+      lVisitsBadge: (cnt) => `${cnt % 5} / 5 visits`,
+      lFreeNextBadge: 'Next Visit FREE (5th)',
+      lCompletedTotal: 'Completed Haircuts',
+      lLastVisit: 'Last Booking Date',
+      lDaysSince: 'Days Since Last Visit',
+      lDaysUnit: (d) => `${d} day(s)`,
+      lSendWa: 'Send WhatsApp Reminder',
+      lWaFreeMsg: (name) => `أهلاً يا ${name}، وحشتنا في لوما صالون! كملت 4 حلقات والزيارة الجاية هتكون مجاناً، مستنيينك تحجز ميعادك.`,
+      lWaRegularMsg: (name, rem) => `أهلاً يا ${name}، وحشتنا في لوما صالون! فاضلك ${rem} حلقات وتاخد الحلقة الخامسة مجاناً، مستنيينك تنورنا.`,
       filterAll: 'All Barbers',
       filterIslam: 'Islam Salah (Loma)',
       filterOmar: 'Omar Hany',
@@ -77,7 +91,21 @@
       guestSiteBtn: 'صفحة العملاء',
       logoutBtn: 'تسجيل خروج',
       tabBookings: 'كل الحجوزات',
+      tabLoyalty: 'نظام الولاء (+10 أيام)',
       tabServices: 'تعديل الخدمات والأسعار',
+      lFilterInactive: 'غايبين +10 أيام',
+      lFilterAll: 'كل العملاء',
+      lEmptyInactive: 'مفيش عملاء غايبين أكتر من 10 أيام حالياً.',
+      lEmptyAll: 'لسه مفيش عملاء مسجلين.',
+      lVisitsBadge: (cnt) => `${cnt % 5} / 5 حلقات`,
+      lFreeNextBadge: 'الحلقة الجاية مجاناً (الخامسة)',
+      lCompletedTotal: 'إجمالي الحلقات المكتملة',
+      lLastVisit: 'آخر ميعاد حجز',
+      lDaysSince: 'بقاله غايب',
+      lDaysUnit: (d) => `${d} يوم`,
+      lSendWa: 'بعت رسالة واتساب',
+      lWaFreeMsg: (name) => `أهلاً يا ${name}، وحشتنا في لوما صالون! كملت 4 حلقات والزيارة الجاية هتكون مجاناً، مستنيينك تحجز ميعادك.`,
+      lWaRegularMsg: (name, rem) => `أهلاً يا ${name}، وحشتنا في لوما صالون! فاضلك ${rem} حلقات وتاخد الحلقة الخامسة مجاناً، مستنيينك تنورنا.`,
       filterAll: 'الكل',
       filterIslam: 'إسلام صلاح (لوما)',
       filterOmar: 'عمر هاني',
@@ -119,6 +147,8 @@
   let currentLang = localStorage.getItem('loma_v3_lang') || 'ar';
   let currentTheme = localStorage.getItem('loma_v3_theme') || 'light';
   let activeFilter = 'all';
+  let activeLoyaltyFilter = 'inactive10';
+  let loyaltyCache = [];
 
   function clamp(v, min, max) { return Math.min(Math.max(v, min), max); }
   function bindLiquid(btn) {
@@ -214,20 +244,114 @@
 
   // Tabs
   const tabBookings = document.getElementById('tabBookings');
+  const tabLoyalty = document.getElementById('tabLoyalty');
   const tabServices = document.getElementById('tabServices');
   const panelBookings = document.getElementById('panelBookings');
+  const panelLoyalty = document.getElementById('panelLoyalty');
   const panelServices = document.getElementById('panelServices');
 
   function switchTab(tab) {
-    const isBookings = tab === 'bookings';
-    tabBookings?.classList.toggle('is-active', isBookings);
-    tabServices?.classList.toggle('is-active', !isBookings);
-    if (panelBookings) panelBookings.hidden = !isBookings;
-    if (panelServices) panelServices.hidden = isBookings;
+    tabBookings?.classList.toggle('is-active', tab === 'bookings');
+    tabLoyalty?.classList.toggle('is-active', tab === 'loyalty');
+    tabServices?.classList.toggle('is-active', tab === 'services');
+    if (panelBookings) panelBookings.hidden = tab !== 'bookings';
+    if (panelLoyalty) panelLoyalty.hidden = tab !== 'loyalty';
+    if (panelServices) panelServices.hidden = tab !== 'services';
+    if (tab === 'loyalty') loadAndRenderLoyalty();
   }
 
   tabBookings?.addEventListener('click', () => switchTab('bookings'));
+  tabLoyalty?.addEventListener('click', () => switchTab('loyalty'));
   tabServices?.addEventListener('click', () => switchTab('services'));
+
+  document.querySelectorAll('#loyaltyFilters [data-lfilter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeLoyaltyFilter = btn.dataset.lfilter;
+      document.querySelectorAll('#loyaltyFilters [data-lfilter]').forEach((b) => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      renderLoyalty();
+    });
+  });
+
+  function cleanPhoneForWa(phone) {
+    const digits = String(phone || '').replace(/\D/g, '');
+    if (digits.startsWith('01')) return '20' + digits.slice(1);
+    return digits;
+  }
+
+  async function loadAndRenderLoyalty() {
+    if (!isManager()) return;
+    loyaltyCache = await DB.fetchManagerLoyalty();
+    renderLoyalty();
+  }
+
+  function renderLoyalty() {
+    const dict = I18N[currentLang];
+    const listEl = document.getElementById('mgrLoyaltyList');
+    if (!listEl) return;
+
+    // Default filter: ONLY clients inactive MORE than 10 days (daysSinceLast > 10)
+    const items = activeLoyaltyFilter === 'inactive10'
+      ? loyaltyCache.filter((c) => c.daysSinceLast > 10)
+      : loyaltyCache;
+
+    listEl.innerHTML = '';
+
+    if (items.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'inbox-empty';
+      empty.textContent = activeLoyaltyFilter === 'inactive10' ? dict.lEmptyInactive : dict.lEmptyAll;
+      listEl.appendChild(empty);
+      return;
+    }
+
+    items.forEach((c) => {
+      const waDigits = cleanPhoneForWa(c.clientPhone);
+      const remaining = 5 - (c.completedCount % 5);
+      const waText = c.isNextFree
+        ? dict.lWaFreeMsg(c.clientName)
+        : dict.lWaRegularMsg(c.clientName, remaining);
+      const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(waText)}`;
+
+      const card = document.createElement('article');
+      card.className = 'inbox-card';
+      card.innerHTML = `
+        <div class="inbox-card__top">
+          <div class="inbox-card__subject">
+            <span class="inbox-card__num">${c.isNextFree ? dict.lFreeNextBadge : dict.lVisitsBadge(c.completedCount)}</span>
+            <h2 class="inbox-card__title" data-f="name"></h2>
+          </div>
+          <span class="inbox-card__status">${dict.lDaysUnit(c.daysSinceLast)}</span>
+        </div>
+        <div class="inbox-card__body">
+          <div class="inbox-field">
+            <span class="inbox-field__label">${dict.lblPhone}</span>
+            <a class="inbox-field__val" dir="ltr" data-f="phone"></a>
+          </div>
+          <div class="inbox-field">
+            <span class="inbox-field__label">${dict.lCompletedTotal}</span>
+            <span class="inbox-field__val">${c.completedCount}</span>
+          </div>
+          <div class="inbox-field">
+            <span class="inbox-field__label">${dict.lLastVisit}</span>
+            <span class="inbox-field__val" dir="ltr">${c.lastBookingDate}</span>
+          </div>
+        </div>
+        <div class="inbox-card__foot">
+          <span class="inbox-card__time">${dict.lDaysSince}: ${dict.lDaysUnit(c.daysSinceLast)}</span>
+          <div class="inbox-card__btns">
+            ${waDigits ? `<a class="btn btn--primary btn--sm" target="_blank" rel="noopener noreferrer" href="${waUrl}"><span>${dict.lSendWa}</span></a>` : ''}
+          </div>
+        </div>
+      `;
+      card.querySelector('[data-f="name"]').textContent = c.clientName;
+      const ph = card.querySelector('[data-f="phone"]');
+      ph.textContent = c.clientPhone;
+      ph.href = `tel:${c.clientPhone}`;
+      card.querySelectorAll('.btn').forEach(bindLiquid);
+      listEl.appendChild(card);
+    });
+  }
 
   // Barber Filter Pills
   document.querySelectorAll('#barberFilters [data-filter]').forEach((btn) => {
@@ -457,6 +581,7 @@
   function renderAll() {
     renderBookings();
     renderServicesEditor();
+    loadAndRenderLoyalty();
   }
 
   DB.subscribe((type) => {

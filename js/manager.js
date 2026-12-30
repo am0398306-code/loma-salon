@@ -24,6 +24,7 @@
       mgrTitle: 'Manager Dashboard — Kareem Magdy',
       mgrSub: (count) => `Full overview — ${count} total booking(s) across all 3 barbers`,
       guestSiteBtn: 'Guest Site',
+      openSheetBtn: 'Google Sheet',
       logoutBtn: 'Sign Out',
       tabBookings: 'All Bookings',
       tabLoyalty: 'Loyalty (10+ Days)',
@@ -32,15 +33,15 @@
       lFilterAll: 'All Clients',
       lEmptyInactive: 'No clients have been inactive for more than 10 days right now.',
       lEmptyAll: 'No clients recorded yet.',
-      lVisitsBadge: (cnt) => `${cnt % 5} / 5 visits`,
-      lFreeNextBadge: 'Next Visit FREE (5th)',
+      lVisitsBadge: (cnt) => `${cnt % 6} / 6 visits`,
+      lFreeNextBadge: 'Next Visit FREE (6th)',
       lCompletedTotal: 'Completed Haircuts',
       lLastVisit: 'Last Booking Date',
       lDaysSince: 'Days Since Last Visit',
       lDaysUnit: (d) => `${d} day(s)`,
       lSendWa: 'Send WhatsApp Reminder',
-      lWaFreeMsg: (name) => `أهلاً يا ${name}، وحشتنا في لوما صالون! كملت 4 حلقات والزيارة الجاية هتكون مجاناً، مستنيينك تحجز ميعادك.`,
-      lWaRegularMsg: (name, rem) => `أهلاً يا ${name}، وحشتنا في لوما صالون! فاضلك ${rem} حلقات وتاخد الحلقة الخامسة مجاناً، مستنيينك تنورنا.`,
+      lWaFreeMsg: (name) => `أهلاً يا ${name}، وحشتنا في لوما صالون! كملت 5 حلقات والزيارة السادسة هتكون مجاناً، مستنيينك تحجز ميعادك.`,
+      lWaRegularMsg: (name, rem) => `أهلاً يا ${name}، وحشتنا في لوما صالون! فاضلك ${rem} حلقات وتاخد الحلقة السادسة مجاناً، مستنيينك تنورنا.`,
       filterAll: 'All Barbers',
       filterIslam: 'Islam Salah (Loma)',
       filterOmar: 'Omar Hany',
@@ -89,6 +90,7 @@
       mgrTitle: 'لوحة الإدارة — كريم مجدي',
       mgrSub: (count) => `إجمالي الحجوزات عند الـ 3 حلاقين: ${count}`,
       guestSiteBtn: 'صفحة العملاء',
+      openSheetBtn: 'فتح Google Sheet',
       logoutBtn: 'تسجيل خروج',
       tabBookings: 'كل الحجوزات',
       tabLoyalty: 'نظام الولاء (+10 أيام)',
@@ -97,15 +99,15 @@
       lFilterAll: 'كل العملاء',
       lEmptyInactive: 'مفيش عملاء غايبين أكتر من 10 أيام حالياً.',
       lEmptyAll: 'لسه مفيش عملاء مسجلين.',
-      lVisitsBadge: (cnt) => `${cnt % 5} / 5 حلقات`,
-      lFreeNextBadge: 'الحلقة الجاية مجاناً (الخامسة)',
+      lVisitsBadge: (cnt) => `${cnt % 6} / 6 حلقات`,
+      lFreeNextBadge: 'الحلقة الجاية مجاناً (السادسة)',
       lCompletedTotal: 'إجمالي الحلقات المكتملة',
       lLastVisit: 'آخر ميعاد حجز',
       lDaysSince: 'بقاله غايب',
       lDaysUnit: (d) => `${d} يوم`,
       lSendWa: 'بعت رسالة واتساب',
-      lWaFreeMsg: (name) => `أهلاً يا ${name}، وحشتنا في لوما صالون! كملت 4 حلقات والزيارة الجاية هتكون مجاناً، مستنيينك تحجز ميعادك.`,
-      lWaRegularMsg: (name, rem) => `أهلاً يا ${name}، وحشتنا في لوما صالون! فاضلك ${rem} حلقات وتاخد الحلقة الخامسة مجاناً، مستنيينك تنورنا.`,
+      lWaFreeMsg: (name) => `أهلاً يا ${name}، وحشتنا في لوما صالون! كملت 5 حلقات والزيارة السادسة هتكون مجاناً، مستنيينك تحجز ميعادك.`,
+      lWaRegularMsg: (name, rem) => `أهلاً يا ${name}، وحشتنا في لوما صالون! فاضلك ${rem} حلقات وتاخد الحلقة السادسة مجاناً، مستنيينك تنورنا.`,
       filterAll: 'الكل',
       filterIslam: 'إسلام صلاح (لوما)',
       filterOmar: 'عمر هاني',
@@ -307,7 +309,7 @@
 
     items.forEach((c) => {
       const waDigits = cleanPhoneForWa(c.clientPhone);
-      const remaining = 5 - (c.completedCount % 5);
+      const remaining = 6 - (c.completedCount % 6);
       const waText = c.isNextFree
         ? dict.lWaFreeMsg(c.clientName)
         : dict.lWaRegularMsg(c.clientName, remaining);

@@ -22,15 +22,20 @@
       backHome: 'Back to Guest Site',
       invalidCode: 'Invalid manager code.',
       mgrTitle: 'Manager Dashboard — Kareem Magdy',
-      mgrSub: (count) => `Full overview — ${count} total booking(s) across all 3 barbers`,
+      mgrSub: (count, todayStr) => `Today's bookings (${todayStr}) — resets at 12:00 AM · ${count} booking(s)`,
       guestSiteBtn: 'Guest Site',
       openSheetBtn: 'Google Sheet',
       logoutBtn: 'Sign Out',
-      tabBookings: 'All Bookings',
+      tabBookings: "Today's Bookings",
       tabLoyalty: 'Loyalty (10+ Days)',
       tabServices: 'Edit Styles & Prices',
       lFilterInactive: 'Inactive 10+ Days',
       lFilterAll: 'All Clients',
+      selectAllBtn: 'Select All',
+      deselectAllBtn: 'Deselect All',
+      sendSelectedBtn: 'Send WhatsApp to Selected',
+      sendNextBtn: (idx, total, name) => `Next (${idx}/${total}) — WhatsApp ${name}`,
+      bulkDoneMsg: 'All selected WhatsApp chats opened.',
       lEmptyInactive: 'No clients have been inactive for more than 10 days right now.',
       lEmptyAll: 'No clients recorded yet.',
       lVisitsBadge: (cnt) => `${cnt % 6} / 6 visits`,
@@ -39,14 +44,14 @@
       lLastVisit: 'Last Booking Date',
       lDaysSince: 'Days Since Last Visit',
       lDaysUnit: (d) => `${d} day(s)`,
-      lSendWa: 'Send WhatsApp Reminder',
-      lWaFreeMsg: (name) => `أهلاً يا ${name}، وحشتنا في لوما صالون! كملت 5 حلقات والزيارة السادسة هتكون مجاناً، مستنيينك تحجز ميعادك.`,
-      lWaRegularMsg: (name, rem) => `أهلاً يا ${name}، وحشتنا في لوما صالون! فاضلك ${rem} حلقات وتاخد الحلقة السادسة مجاناً، مستنيينك تنورنا.`,
+      lSendWa: 'Send WhatsApp',
+      whatsappClient: 'WhatsApp Client',
+      lDefaultMsg: 'وحشتناا , فاضلك حلاقه وتاخد الي بعديها فري',
       filterAll: 'All Barbers',
       filterIslam: 'Islam Salah (Loma)',
       filterOmar: 'Omar Hany',
       filterMohamed: 'Mohamed Elshahat',
-      emptyInbox: 'No bookings found for this filter.',
+      emptyInbox: 'No bookings for today yet.',
       bookingNum: (barberShort, n) => `${barberShort} #${n}`,
       subjectTpl: (client, service) => `New Booking — ${client} (${service})`,
       lblBarber: 'Barber',
@@ -88,15 +93,20 @@
       backHome: 'الرجوع للموقع',
       invalidCode: 'كود الإدارة غير صحيح.',
       mgrTitle: 'لوحة الإدارة — كريم مجدي',
-      mgrSub: (count) => `إجمالي الحجوزات عند الـ 3 حلاقين: ${count}`,
+      mgrSub: (count, todayStr) => `حجوزات اليوم (${todayStr}) — بتتجدد تلقائياً بعد 12:00 ص · العدد: ${count}`,
       guestSiteBtn: 'صفحة العملاء',
       openSheetBtn: 'فتح Google Sheet',
       logoutBtn: 'تسجيل خروج',
-      tabBookings: 'كل الحجوزات',
+      tabBookings: 'حجوزات اليوم',
       tabLoyalty: 'نظام الولاء (+10 أيام)',
       tabServices: 'تعديل الخدمات والأسعار',
       lFilterInactive: 'غايبين +10 أيام',
       lFilterAll: 'كل العملاء',
+      selectAllBtn: 'اختيار الكل',
+      deselectAllBtn: 'إلغاء التحديد',
+      sendSelectedBtn: 'إرسال واتساب للمحددين',
+      sendNextBtn: (idx, total, name) => `التالي (${idx}/${total}) — واتساب ${name}`,
+      bulkDoneMsg: 'تم فتح واتساب لكل العملاء المحددين.',
       lEmptyInactive: 'مفيش عملاء غايبين أكتر من 10 أيام حالياً.',
       lEmptyAll: 'لسه مفيش عملاء مسجلين.',
       lVisitsBadge: (cnt) => `${cnt % 6} / 6 حلقات`,
@@ -105,14 +115,14 @@
       lLastVisit: 'آخر ميعاد حجز',
       lDaysSince: 'بقاله غايب',
       lDaysUnit: (d) => `${d} يوم`,
-      lSendWa: 'بعت رسالة واتساب',
-      lWaFreeMsg: (name) => `أهلاً يا ${name}، وحشتنا في لوما صالون! كملت 5 حلقات والزيارة السادسة هتكون مجاناً، مستنيينك تحجز ميعادك.`,
-      lWaRegularMsg: (name, rem) => `أهلاً يا ${name}، وحشتنا في لوما صالون! فاضلك ${rem} حلقات وتاخد الحلقة السادسة مجاناً، مستنيينك تنورنا.`,
+      lSendWa: 'إرسال واتساب',
+      whatsappClient: 'واتساب العميل',
+      lDefaultMsg: 'وحشتناا , فاضلك حلاقه وتاخد الي بعديها فري',
       filterAll: 'الكل',
       filterIslam: 'إسلام صلاح (لوما)',
       filterOmar: 'عمر هاني',
       filterMohamed: 'محمد الشحات',
-      emptyInbox: 'مفيش حجوزات في الفلتر ده حالياً.',
+      emptyInbox: 'مفيش حجوزات لليوم حالياً.',
       bookingNum: (barberShort, n) => `${barberShort} #${n}`,
       subjectTpl: (client, service) => `رسالة حجز — ${client} (${service})`,
       lblBarber: 'الحلاق',
@@ -151,6 +161,9 @@
   let activeFilter = 'all';
   let activeLoyaltyFilter = 'inactive10';
   let loyaltyCache = [];
+  let selectedPhones = new Set();
+  let bulkQueue = [];
+  let bulkQueueIdx = 0;
 
   function clamp(v, min, max) { return Math.min(Math.max(v, min), max); }
   function bindLiquid(btn) {
@@ -287,16 +300,92 @@
     renderLoyalty();
   }
 
+  function getVisibleLoyaltyItems() {
+    return activeLoyaltyFilter === 'inactive10'
+      ? loyaltyCache.filter((c) => c.daysSinceLast > 10)
+      : loyaltyCache;
+  }
+
+  function updateLoyaltyToolbar() {
+    const dict = I18N[currentLang];
+    const items = getVisibleLoyaltyItems();
+    const selectBtn = document.getElementById('loyaltySelectAllBtn');
+    const sendBtn = document.getElementById('loyaltySendSelectedBtn');
+    const statusEl = document.getElementById('loyaltyBulkStatus');
+
+    const allSelected = items.length > 0 && items.every((c) => selectedPhones.has(c.phoneDigits));
+    if (selectBtn) {
+      selectBtn.querySelector('span').textContent = allSelected ? dict.deselectAllBtn : dict.selectAllBtn;
+      selectBtn.disabled = items.length === 0;
+    }
+
+    const selectedCount = items.filter((c) => selectedPhones.has(c.phoneDigits)).length;
+    if (sendBtn) {
+      sendBtn.disabled = selectedCount === 0;
+      if (bulkQueue.length > 0 && bulkQueueIdx < bulkQueue.length) {
+        const nextClient = bulkQueue[bulkQueueIdx];
+        sendBtn.querySelector('span').textContent = dict.sendNextBtn(bulkQueueIdx + 1, bulkQueue.length, nextClient.clientName);
+      } else {
+        sendBtn.querySelector('span').textContent = selectedCount > 0
+          ? `${dict.sendSelectedBtn} (${selectedCount})`
+          : dict.sendSelectedBtn;
+      }
+    }
+    if (statusEl && bulkQueue.length === 0) statusEl.textContent = '';
+  }
+
+  const loyaltySelectAllBtn = document.getElementById('loyaltySelectAllBtn');
+  const loyaltySendSelectedBtn = document.getElementById('loyaltySendSelectedBtn');
+
+  if (loyaltySelectAllBtn) {
+    loyaltySelectAllBtn.addEventListener('click', () => {
+      const items = getVisibleLoyaltyItems();
+      const allSelected = items.length > 0 && items.every((c) => selectedPhones.has(c.phoneDigits));
+      bulkQueue = [];
+      bulkQueueIdx = 0;
+      if (allSelected) {
+        items.forEach((c) => selectedPhones.delete(c.phoneDigits));
+      } else {
+        items.forEach((c) => selectedPhones.add(c.phoneDigits));
+      }
+      renderLoyalty();
+    });
+  }
+
+  if (loyaltySendSelectedBtn) {
+    loyaltySendSelectedBtn.addEventListener('click', () => {
+      const dict = I18N[currentLang];
+      const items = getVisibleLoyaltyItems().filter((c) => selectedPhones.has(c.phoneDigits));
+      if (items.length === 0) return;
+
+      if (bulkQueue.length === 0 || bulkQueueIdx >= bulkQueue.length) {
+        bulkQueue = items.slice();
+        bulkQueueIdx = 0;
+      }
+
+      // Open current selected client in WhatsApp with the exact loyalty message
+      const target = bulkQueue[bulkQueueIdx];
+      const waDigits = cleanPhoneForWa(target.clientPhone);
+      const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(dict.lDefaultMsg)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+
+      bulkQueueIdx += 1;
+      const statusEl = document.getElementById('loyaltyBulkStatus');
+      if (bulkQueueIdx >= bulkQueue.length) {
+        bulkQueue = [];
+        bulkQueueIdx = 0;
+        if (statusEl) statusEl.textContent = dict.bulkDoneMsg;
+      }
+      updateLoyaltyToolbar();
+    });
+  }
+
   function renderLoyalty() {
     const dict = I18N[currentLang];
     const listEl = document.getElementById('mgrLoyaltyList');
     if (!listEl) return;
 
-    // Default filter: ONLY clients inactive MORE than 10 days (daysSinceLast > 10)
-    const items = activeLoyaltyFilter === 'inactive10'
-      ? loyaltyCache.filter((c) => c.daysSinceLast > 10)
-      : loyaltyCache;
-
+    const items = getVisibleLoyaltyItems();
     listEl.innerHTML = '';
 
     if (items.length === 0) {
@@ -304,22 +393,21 @@
       empty.className = 'inbox-empty';
       empty.textContent = activeLoyaltyFilter === 'inactive10' ? dict.lEmptyInactive : dict.lEmptyAll;
       listEl.appendChild(empty);
+      updateLoyaltyToolbar();
       return;
     }
 
     items.forEach((c) => {
       const waDigits = cleanPhoneForWa(c.clientPhone);
-      const remaining = 6 - (c.completedCount % 6);
-      const waText = c.isNextFree
-        ? dict.lWaFreeMsg(c.clientName)
-        : dict.lWaRegularMsg(c.clientName, remaining);
-      const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(waText)}`;
+      const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(dict.lDefaultMsg)}`;
+      const isChecked = selectedPhones.has(c.phoneDigits);
 
       const card = document.createElement('article');
       card.className = 'inbox-card';
       card.innerHTML = `
         <div class="inbox-card__top">
           <div class="inbox-card__subject">
+            <input type="checkbox" class="loyalty-check" ${isChecked ? 'checked' : ''} aria-label="Select client" />
             <span class="inbox-card__num">${c.isNextFree ? dict.lFreeNextBadge : dict.lVisitsBadge(c.completedCount)}</span>
             <h2 class="inbox-card__title" data-f="name"></h2>
           </div>
@@ -350,9 +438,21 @@
       const ph = card.querySelector('[data-f="phone"]');
       ph.textContent = c.clientPhone;
       ph.href = `tel:${c.clientPhone}`;
+
+      const chk = card.querySelector('.loyalty-check');
+      chk.addEventListener('change', () => {
+        bulkQueue = [];
+        bulkQueueIdx = 0;
+        if (chk.checked) selectedPhones.add(c.phoneDigits);
+        else selectedPhones.delete(c.phoneDigits);
+        updateLoyaltyToolbar();
+      });
+
       card.querySelectorAll('.btn').forEach(bindLiquid);
       listEl.appendChild(card);
     });
+
+    updateLoyaltyToolbar();
   }
 
   // Barber Filter Pills
@@ -379,8 +479,9 @@
       ? allBookings
       : allBookings.filter((b) => b.barberId === activeFilter);
 
+    const todayCairo = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
     const subEl = document.getElementById('mgrSubtitle');
-    if (subEl) subEl.textContent = dict.mgrSub(allBookings.length);
+    if (subEl) subEl.textContent = dict.mgrSub(allBookings.length, todayCairo);
 
     const listEl = document.getElementById('mgrInboxList');
     if (!listEl) return;
@@ -446,6 +547,7 @@
         <div class="inbox-card__foot">
           <span class="inbox-card__time">${dict.receivedAt}: ${createdStr}</span>
           <div class="inbox-card__btns">
+            ${cleanPhoneForWa(bk.clientPhone) ? `<a class="btn btn--outline btn--sm" target="_blank" rel="noopener noreferrer" href="https://wa.me/${cleanPhoneForWa(bk.clientPhone)}"><span>${dict.whatsappClient}</span></a>` : ''}
             ${bk.status === 'confirmed' ? `<button type="button" class="btn btn--primary btn--sm" data-action="completed"><span>${dict.markDone}</span></button>` : ''}
             ${bk.status === 'confirmed' ? `<button type="button" class="btn btn--outline btn--sm" data-action="cancelled"><span>${dict.cancelBtn}</span></button>` : ''}
           </div>

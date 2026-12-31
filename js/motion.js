@@ -117,7 +117,7 @@
       confirmBtn: 'Confirm Reservation',
       sendingBtn: 'Booking...',
       errMissing: 'Please enter your name, phone number, and preferred date.',
-      errInvalidPhone: 'Please enter a valid phone number.',
+      errInvalidPhone: 'Phone number must be exactly 11 digits.',
       errRateLimited: 'Maximum 3 active bookings per day for this phone number.',
       errNetwork: 'Connection issue. Please check your internet and try again.',
       errSlotTaken: (barberName) => `This time is already booked with ${barberName}. Please choose another time.`,
@@ -233,7 +233,7 @@
       confirmBtn: 'تأكيد الحجز',
       sendingBtn: 'جاري الحجز...',
       errMissing: 'من فضلك اكتب الاسم ورقم الموبايل واختار اليوم.',
-      errInvalidPhone: 'من فضلك اكتب رقم موبايل صحيح.',
+      errInvalidPhone: 'رقم الموبايل لازم يكون مكون من 11 رقم بالظبط.',
       errRateLimited: 'الحد الأقصى 3 حجوزات في نفس اليوم لنفس رقم الموبايل.',
       errNetwork: 'في مشكلة في الاتصال بالإنترنت. حاول تاني.',
       errSlotTaken: (barberName) => `الميعاد ده محجوز بالفعل عند ${barberName}، اختار ميعاد تاني.`,
@@ -892,6 +892,12 @@
 
       if (!name || !phone || !date || !time) {
         if (bookingError) bookingError.textContent = dict.errMissing;
+        return;
+      }
+
+      const phoneDigits = phone.replace(/\D/g, '');
+      if (phoneDigits.length !== 11) {
+        if (bookingError) bookingError.textContent = dict.errInvalidPhone;
         return;
       }
 

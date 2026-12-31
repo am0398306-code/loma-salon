@@ -15,7 +15,7 @@
   const SUPABASE_URL = 'https://puvpypytenkenbltdchi.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_y3THAeKUTkORtd8F4NRY_A_aPUQHh1j';
   // Paste your Google Apps Script Web App URL here to auto-log every booking (+1 forever) to Google Sheets
-  const SHEET_WEBHOOK_URL = '';
+  const SHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwsXGNphsnBNMgmZaYSxLKBMoWimSeyqHNxlJLgpcHLvbCU1dc7uPAh5oh_dlT5JC_x0Q/exec';
 
   const STORAGE_KEYS = {
     SERVICES: 'loma_cloud_services_cache_v3',

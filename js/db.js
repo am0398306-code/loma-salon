@@ -594,10 +594,21 @@
     if (getSessionCode()) syncStaffBookings();
   });
 
+  function formatTime12h(time24) {
+    const parts = String(time24 || '').split(':');
+    const h = parseInt(parts[0], 10);
+    const m = parts[1] || '00';
+    if (isNaN(h)) return String(time24 || '');
+    const suffix = h >= 12 ? 'PM' : 'AM';
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return `${h12}:${m} ${suffix}`;
+  }
+
   global.LomaDB = {
     STAFF,
     BARBER_IDS,
     TIME_SLOTS,
+    formatTime12h,
     syncServices,
     syncStaffBookings,
     fetchBookedSlots,

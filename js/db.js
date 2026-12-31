@@ -535,6 +535,32 @@
     return false;
   }
 
+  async function clearAllTestClients() {
+    const code = getSessionCode();
+    if (!code) return false;
+    try {
+      const res = await sbRpc('manager_clear_all_bookings', { p_code: code });
+      if (!res.ok) return false;
+      staffBookingsCache = [];
+      bookedSlotsByDate = {};
+      notifyChange('bookings');
+
+      if (SHEET_WEBHOOK_URL) {
+        try {
+          fetch(SHEET_WEBHOOK_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'clear_all' }),
+          }).catch(() => {});
+        } catch (_) {}
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   function getServices() {
     return servicesCache.slice();
   }
@@ -581,6 +607,7 @@
     updateService,
     addService,
     deleteService,
+    clearAllTestClients,
     getBookings,
     getBookingsByBarber,
     isSlotTaken,

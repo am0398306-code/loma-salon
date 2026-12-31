@@ -25,6 +25,9 @@
       mgrSub: (count, todayStr) => `Today's bookings (${todayStr}) — resets at 12:00 AM · ${count} booking(s)`,
       guestSiteBtn: 'Guest Site',
       openSheetBtn: 'Google Sheet',
+      clearAllBtn: 'Clear Test Clients',
+      clearConfirm: 'Are you sure you want to delete ALL client bookings from the website and Google Sheet?',
+      clearDone: 'All test client bookings have been cleared.',
       logoutBtn: 'Sign Out',
       tabBookings: "Today's Bookings",
       tabLoyalty: 'Loyalty (10+ Days)',
@@ -96,6 +99,9 @@
       mgrSub: (count, todayStr) => `حجوزات اليوم (${todayStr}) — بتتجدد تلقائياً بعد 12:00 ص · العدد: ${count}`,
       guestSiteBtn: 'صفحة العملاء',
       openSheetBtn: 'فتح Google Sheet',
+      clearAllBtn: 'مسح عملاء التجربة',
+      clearConfirm: 'متأكد إنك عاوز تمسح كل بيانات وحجوزات العملاء من الموقع والشيت؟',
+      clearDone: 'تم مسح كل بيانات وحجوزات العملاء بنجاح.',
       logoutBtn: 'تسجيل خروج',
       tabBookings: 'حجوزات اليوم',
       tabLoyalty: 'نظام الولاء (+10 أيام)',
@@ -254,6 +260,25 @@
     logoutBtn.addEventListener('click', () => {
       DB.clearStaffSession();
       window.location.href = 'index.html';
+    });
+  }
+
+  const clearAllClientsBtn = document.getElementById('clearAllClientsBtn');
+  if (clearAllClientsBtn) {
+    clearAllClientsBtn.addEventListener('click', async () => {
+      const dict = I18N[currentLang];
+      if (!window.confirm(dict.clearConfirm)) return;
+      clearAllClientsBtn.disabled = true;
+      const ok = await DB.clearAllTestClients();
+      clearAllClientsBtn.disabled = false;
+      if (ok) {
+        loyaltyCache = [];
+        selectedPhones.clear();
+        bulkQueue = [];
+        bulkQueueIdx = 0;
+        renderAll();
+        window.alert(dict.clearDone);
+      }
     });
   }
 

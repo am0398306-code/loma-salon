@@ -260,7 +260,7 @@
           </div>
           <div class="inbox-field">
             <span class="inbox-field__label">${dict.lblTime}</span>
-            <span class="inbox-field__val" dir="ltr">${bk.time}</span>
+            <span class="inbox-field__val" dir="ltr">${DB.formatTime12h ? DB.formatTime12h(bk.time) : bk.time}</span>
           </div>
           <div class="inbox-field">
             <span class="inbox-field__label">${dict.lblPrice}</span>

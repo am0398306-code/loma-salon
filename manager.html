@@ -109,6 +109,11 @@
           <button type="button" class="portal-tab is-active" data-lfilter="inactive10" data-i18n="lFilterInactive">غايبين +10 أيام</button>
           <button type="button" class="portal-tab" data-lfilter="all" data-i18n="lFilterAll">كل العملاء</button>
         </div>
+        <div class="loyalty-toolbar" id="loyaltyToolbar">
+          <button type="button" class="btn btn--outline btn--sm" id="loyaltySelectAllBtn"><span data-i18n="selectAllBtn">اختيار الكل</span></button>
+          <button type="button" class="btn btn--primary btn--sm" id="loyaltySendSelectedBtn" disabled><span data-i18n="sendSelectedBtn">إرسال رسالة واتساب للمحددين</span></button>
+          <span class="mgr-toast" id="loyaltyBulkStatus" aria-live="polite"></span>
+        </div>
         <div class="inbox-list" id="mgrLoyaltyList"></div>
       </section>
 

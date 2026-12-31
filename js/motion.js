@@ -25,7 +25,7 @@
       navBarbers: 'Barbers',
       navVisit: 'Visit',
       bookAppointment: 'Book Appointment',
-      mobileAddress: 'Al-Zarayir, next to Al-Huda Mosque, Suez — Daily 12:00 – 00:00',
+      mobileAddress: 'Al-Zarayir, next to Al-Huda Mosque, Suez — Daily 12:00 PM – 12:00 AM',
 
       gateTitle: 'Welcome to Loma Salon',
       gateSubtitle: 'Choose how you want to continue',
@@ -91,7 +91,7 @@
       locTitle: 'Location',
       locText: 'Al-Zarayir Area, next to Al-Huda Mosque<br />Suez, Egypt',
       hoursTitle: 'Opening Hours',
-      hoursText: 'Saturday – Thursday: 12:00 – 00:00<br />Friday: 14:00 – 01:00',
+      hoursText: 'Saturday – Thursday: 12:00 PM – 12:00 AM<br />Friday: 2:00 PM – 1:00 AM',
       contactTitle: 'Contact',
       footerCopy: 'Loma Salon — Al-Zarayir, Suez.',
 
@@ -141,7 +141,7 @@
       navBarbers: 'الحلاقين',
       navVisit: 'العنوان',
       bookAppointment: 'احجز ميعادك',
-      mobileAddress: 'السويس — منطقة الزراير، جنب مسجد الهدى — يومياً 12:00 – 00:00',
+      mobileAddress: 'السويس — منطقة الزراير، جنب مسجد الهدى — يومياً 12:00 PM – 12:00 AM',
 
       gateTitle: 'أهلاً بيك في لوما صالون',
       gateSubtitle: 'اختار طريقة الدخول',
@@ -207,7 +207,7 @@
       locTitle: 'العنوان',
       locText: 'السويس — منطقة الزراير، جنب مسجد الهدى<br />مصر',
       hoursTitle: 'المواعيد',
-      hoursText: 'السبت – الخميس: 12:00 – 00:00<br />الجمعة: 14:00 – 01:00',
+      hoursText: 'السبت – الخميس: 12:00 PM – 12:00 AM<br />الجمعة: 2:00 PM – 1:00 AM',
       contactTitle: 'التواصل',
       footerCopy: 'لوما صالون — منطقة الزراير، السويس.',
 
@@ -792,7 +792,8 @@
       const opt = document.createElement('option');
       opt.value = slot;
       opt.disabled = taken;
-      opt.textContent = taken ? `${slot} — ${dict.slotBookedTag}` : slot;
+      const label12 = DB.formatTime12h ? DB.formatTime12h(slot) : slot;
+      opt.textContent = taken ? `${label12} — ${dict.slotBookedTag}` : label12;
       bookingTimeSelect.appendChild(opt);
 
       if (!taken && !firstFreeValue) firstFreeValue = slot;
@@ -947,14 +948,18 @@
         bookingNumberBadge.textContent = dict.badgeTpl(barberShort, bk.barberBookingNumber);
       }
       if (bookingSummary) {
+        const timeLabel = DB.formatTime12h ? DB.formatTime12h(bk.time) : bk.time;
+        const priceNote = bk.priceEgp === 0
+          ? (currentLang === 'ar' ? ' — الإجمالي: 0 ج.م (مجاناً — هديتك في الزيارة السادسة!)' : ' — Total: 0 EGP (Free 6th visit reward!)')
+          : ` — ${bk.priceEgp} ${dict.egpUnit}`;
         bookingSummary.textContent = dict.summaryTpl(
           bk.clientName,
           serviceDisplay,
           barberDisplay,
           bk.date,
-          bk.time,
+          timeLabel,
           bk.barberBookingNumber
-        );
+        ) + priceNote;
       }
 
       bookingForm.hidden = true;

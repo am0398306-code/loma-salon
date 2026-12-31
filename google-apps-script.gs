@@ -17,6 +17,17 @@ function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+
+    // Temporary manager wipe action (clears all client rows, keeps header row 1)
+    if (data.action === 'clear_all') {
+      var lastRow = sheet.getLastRow();
+      if (lastRow > 1) {
+        sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn()).clearContent();
+      }
+      return ContentService.createTextOutput(JSON.stringify({ ok: true, cleared: true }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
     var rawPhone = String(data.clientPhone || '').trim();
     var phoneDigits = rawPhone.replace(/\D/g, '');
     if (!phoneDigits) {

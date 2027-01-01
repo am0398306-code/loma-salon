@@ -425,13 +425,7 @@ html[dir="rtl"] .brand__text {
 
 @media (max-width: 640px) {
   .loyalty-nav-label {
-    font-size: 12px;
-  }
-}
-
-@media (max-width: 380px) {
-  .loyalty-nav-label {
-    display: none;
+    font-size: 12.5px;
   }
 }
 
@@ -1701,11 +1695,7 @@ html[dir="rtl"] .booking-success h3 {
   }
 
   .brand__text {
-    font-size: 20px;
-  }
-
-  html[dir="rtl"] .brand__text {
-    font-size: 18px;
+    display: none;
   }
 
   /* Mobile Hero: align bottom with clean readable veil over bright photo */

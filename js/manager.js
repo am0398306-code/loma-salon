@@ -259,7 +259,7 @@
   if (logoutBtn) {
     logoutBtn.addEventListener('click', () => {
       DB.clearStaffSession();
-      window.location.href = 'index.html';
+      window.location.href = 'staff.html';
     });
   }
 

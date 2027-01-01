@@ -32,45 +32,6 @@
     </div>
   </div>
 
-  <!-- Guest vs. Barber Entry / Registration Gate Modal -->
-  <div class="gate-backdrop" id="entryGate" aria-hidden="true" role="dialog" aria-labelledby="gateTitle">
-    <div class="gate-card">
-      <div class="gate-card__logo">
-        <img src="assets/logo-black-transparent.png" alt="Loma Salon" class="logo-for-light" width="56" height="56" />
-        <img src="assets/logo-white-transparent.png" alt="Loma Salon" class="logo-for-dark" width="56" height="56" />
-      </div>
-      <h2 class="gate-card__title" id="gateTitle" data-i18n="gateTitle">Welcome to Loma Salon</h2>
-      <p class="gate-card__subtitle" data-i18n="gateSubtitle">Choose how you want to continue</p>
-
-      <!-- Step 1: Choose Guest or Barber -->
-      <div class="gate-choices" id="gateChoices">
-        <button type="button" class="btn btn--primary btn--lg btn--full" id="enterAsGuest">
-          <span data-i18n="gateGuest">Continue as Guest</span>
-        </button>
-        <button type="button" class="btn btn--outline btn--lg btn--full" id="enterAsBarber">
-          <span data-i18n="gateBarber">Barber / Manager Login</span>
-        </button>
-      </div>
-
-      <!-- Step 2: Barber / Manager Access Code -->
-      <form class="gate-code-form" id="gateCodeForm" hidden novalidate>
-        <div class="form-group">
-          <label for="staffCodeInput" data-i18n="gateCodeLabel">Enter your access code</label>
-          <input type="password" id="staffCodeInput" autocomplete="off" required />
-        </div>
-        <p class="form-error" id="gateError" role="alert"></p>
-        <div class="gate-code-actions">
-          <button type="submit" class="btn btn--primary btn--lg btn--full">
-            <span data-i18n="gateSubmit">Enter Dashboard</span>
-          </button>
-          <button type="button" class="btn btn--outline btn--full" id="gateBackBtn">
-            <span data-i18n="gateBack">Back</span>
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- Guest Loyalty Progress Check Modal (Circular Ring Gauge) -->
   <div class="gate-backdrop" id="loyaltyCheckModal" aria-hidden="true" role="dialog" aria-labelledby="loyaltyCheckTitle">
     <div class="gate-card loyalty-modal-card">
@@ -134,12 +95,6 @@
           </svg>
           <span class="loyalty-nav-label" data-i18n="loyaltyNavLabel">حلاقتك المجانية</span>
         </button>
-        <button type="button" class="icon-control" id="openGateBtn" aria-label="Staff Login" title="Barber / Manager">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-            <circle cx="12" cy="7" r="4"></circle>
-          </svg>
-        </button>
         <button type="button" class="icon-control" id="langToggle" aria-label="Switch language">EN</button>
         <button type="button" class="icon-control" id="themeToggle" aria-label="Switch color theme" title="Switch theme">
           <svg class="theme-icon theme-icon--moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -182,9 +137,6 @@
         </button>
         <button type="button" class="btn btn--outline btn--full" id="mobileLoyaltyCheckBtn">
           <span data-i18n="loyaltyCheckTitle">Check Free Haircut</span>
-        </button>
-        <button type="button" class="btn btn--outline btn--full" id="mobileStaffLoginBtn">
-          <span data-i18n="gateBarber">Barber / Manager Login</span>
         </button>
         <p class="mobile-nav__hours" data-i18n="mobileAddress">Al-Zarayir, next to Al-Huda Mosque, Suez — Daily 12:00 – 00:00</p>
       </div>

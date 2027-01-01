@@ -71,6 +71,42 @@
     </div>
   </div>
 
+  <!-- Guest Loyalty Progress Check Modal (Circular Ring Gauge) -->
+  <div class="gate-backdrop" id="loyaltyCheckModal" aria-hidden="true" role="dialog" aria-labelledby="loyaltyCheckTitle">
+    <div class="gate-card loyalty-modal-card">
+      <button type="button" class="loyalty-modal__close" id="closeLoyaltyCheck" aria-label="Close">&times;</button>
+
+      <div class="loyalty-ring-wrap" id="loyaltyRingWrap">
+        <svg class="loyalty-ring-svg" viewBox="0 0 140 140" aria-hidden="true">
+          <circle class="loyalty-ring-track" cx="70" cy="70" r="56"></circle>
+          <circle class="loyalty-ring-fill" id="loyaltyRingFill" cx="70" cy="70" r="56"></circle>
+        </svg>
+        <div class="loyalty-ring-center">
+          <span class="loyalty-ring-count" id="loyaltyRingCount">0 / 5</span>
+          <span class="loyalty-ring-sub" id="loyaltyRingSub" data-i18n="ringSubDefault">حلقات</span>
+        </div>
+      </div>
+
+      <h2 class="gate-card__title" id="loyaltyCheckTitle" data-i18n="loyaltyCheckTitle">كشف الحلقات المجانية</h2>
+      <p class="gate-card__subtitle" id="loyaltyCheckResult" data-i18n="loyaltyCheckSub">ادخل رقم الواتساب عشان تعرف فاضلك كام حلقة على السادسة المجانية</p>
+
+      <form class="gate-code-form" id="loyaltyCheckForm" novalidate>
+        <div class="form-group">
+          <input type="tel" id="loyaltyPhoneInput" placeholder="برجاء إدخال الرقم المربوط بالواتساب" data-i18n-placeholder="phPhone" required />
+        </div>
+        <p class="form-error" id="loyaltyCheckError" role="alert"></p>
+        <div class="gate-code-actions">
+          <button type="submit" class="btn btn--primary btn--lg btn--full" id="loyaltyCheckSubmit">
+            <span data-i18n="loyaltyCheckBtn">كشف الرصيد</span>
+          </button>
+          <button type="button" class="btn btn--outline btn--full" id="loyaltyBookFreeBtn" hidden>
+            <span data-i18n="loyaltyBookNowBtn">احجز حلاقتك المجانية دلوقتي</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Fixed Navigation (Frameless logo & frameless icon controls) -->
   <header class="site-header" id="siteHeader">
     <div class="container site-header__inner">
@@ -91,6 +127,12 @@
       </nav>
 
       <div class="header-actions">
+        <button type="button" class="icon-control" id="openLoyaltyCheckBtn" aria-label="Check free haircut progress" title="Check Free Cut">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-opacity="0.26" stroke-width="2.6"></circle>
+            <path d="M12 3.5 A8.5 8.5 0 0 1 19.36 7.75" stroke="#E09F1F" stroke-width="2.8" stroke-linecap="round"></path>
+          </svg>
+        </button>
         <button type="button" class="icon-control" id="openGateBtn" aria-label="Staff Login" title="Barber / Manager">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
@@ -136,6 +178,9 @@
       <div class="mobile-nav__footer">
         <button type="button" class="btn btn--primary btn--full" data-open-booking>
           <span data-i18n="bookAppointment">Book Appointment</span>
+        </button>
+        <button type="button" class="btn btn--outline btn--full" id="mobileLoyaltyCheckBtn">
+          <span data-i18n="loyaltyCheckTitle">Check Free Haircut</span>
         </button>
         <button type="button" class="btn btn--outline btn--full" id="mobileStaffLoginBtn">
           <span data-i18n="gateBarber">Barber / Manager Login</span>

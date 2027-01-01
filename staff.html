@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://puvpypytenkenbltdchi.supabase.co; base-uri 'self'; form-action 'self';" />
+  <title>لوما صالون — بوابة الإدارة والحلاقين</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="portal-page">
+
+  <!-- Same Hero Background Photo -->
+  <div class="portal-bg" aria-hidden="true">
+    <img src="assets/images/hero-light.jpg" alt="" />
+    <div class="portal-bg__scrim"></div>
+  </div>
+
+  <!-- Minimal Navbar ONLY: Logo + Salon Name + Language + Theme -->
+  <header class="site-header is-scrolled" id="siteHeader">
+    <div class="container site-header__inner">
+      <div class="brand">
+        <span class="brand__mark">
+          <img src="assets/logo-black-transparent.png" alt="Loma Salon Logo" class="logo-for-light" width="38" height="38" />
+          <img src="assets/logo-white-transparent.png" alt="Loma Salon Logo" class="logo-for-dark" width="38" height="38" />
+        </span>
+        <span class="brand__text" data-i18n="brandName">لوما صالون</span>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="icon-control" id="langToggle" aria-label="Switch language">EN</button>
+        <button type="button" class="icon-control" id="themeToggle" aria-label="Switch color theme" title="Switch theme">
+          <svg class="theme-icon theme-icon--moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg class="theme-icon theme-icon--sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Centered Admin / Barber Access Portal -->
+  <main class="portal-main" style="min-height: 100svh; display: flex; align-items: center; justify-content: center; padding-inline: 18px;">
+    <div class="gate-card" style="transform: none; opacity: 1;">
+      <div class="gate-card__logo">
+        <img src="assets/logo-black-transparent.png" alt="Loma Salon" class="logo-for-light" width="56" height="56" />
+        <img src="assets/logo-white-transparent.png" alt="Loma Salon" class="logo-for-dark" width="56" height="56" />
+      </div>
+      <h1 class="gate-card__title" data-i18n="portalTitle">بوابة الحلاقين والإدارة</h1>
+      <p class="gate-card__subtitle" data-i18n="portalSub">ادخل الكود الخاص بيك للدخول لصفحة حجوزاتك</p>
+
+      <form class="gate-code-form" id="staffLoginForm" novalidate>
+        <div class="form-group">
+          <label for="staffCodeInput" data-i18n="codeLabel">الكود الخاص</label>
+          <input type="password" id="staffCodeInput" autocomplete="off" required />
+        </div>
+        <p class="form-error" id="staffLoginError" role="alert"></p>
+        <div class="gate-code-actions">
+          <button type="submit" class="btn btn--primary btn--lg btn--full" id="staffSubmitBtn">
+            <span data-i18n="enterBtn">دخول</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/staff.js"></script>
+</body>
+</html>

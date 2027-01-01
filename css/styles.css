@@ -1886,6 +1886,103 @@ html[dir="rtl"] .gate-card__title {
   border-radius: 14px;
 }
 
+/* Loyalty Circular Ring Progress Modal */
+.loyalty-modal-card {
+  position: relative;
+}
+
+.loyalty-modal__close {
+  position: absolute;
+  top: 16px;
+  inset-inline-end: 16px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--drawer-text);
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+
+.loyalty-modal__close:hover {
+  opacity: 1;
+}
+
+.loyalty-ring-wrap {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+  margin-bottom: 6px;
+}
+
+.loyalty-ring-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  transition: transform 0.6s var(--ease-out-expo);
+}
+
+.loyalty-ring-wrap.is-spinning .loyalty-ring-svg {
+  animation: loyaltyRingSpin 0.85s linear infinite;
+}
+
+@keyframes loyaltyRingSpin {
+  from { transform: rotate(-90deg); }
+  to   { transform: rotate(270deg); }
+}
+
+.loyalty-ring-track {
+  fill: none;
+  stroke: rgba(17, 17, 17, 0.14);
+  stroke-width: 11;
+}
+
+[data-theme="dark"] .loyalty-ring-track {
+  stroke: rgba(255, 255, 255, 0.16);
+}
+
+.loyalty-ring-fill {
+  fill: none;
+  stroke: #E09F1F;
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-dasharray: 351.86;
+  stroke-dashoffset: 351.86;
+  transition: stroke-dashoffset 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.loyalty-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.loyalty-ring-count {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--drawer-text);
+  direction: ltr;
+}
+
+.loyalty-ring-sub {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--drawer-muted);
+  margin-top: 2px;
+}
+
 /* Booking Total / 5th Visit Free Loyalty Summary */
 .booking-total-box {
   padding: 14px 16px;

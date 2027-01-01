@@ -398,13 +398,41 @@ html[dir="rtl"] .brand__text {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  opacity: 0.82;
+  gap: 7px;
+  opacity: 0.85;
   transition: opacity 0.25s ease, transform 0.25s var(--ease-out-expo);
 }
 
 .icon-control:hover {
   opacity: 1;
   transform: translateY(-1px);
+}
+
+.loyalty-nav-ring {
+  flex-shrink: 0;
+  transition: transform 0.65s var(--ease-out-expo);
+}
+
+.loyalty-nav-btn:hover .loyalty-nav-ring {
+  transform: rotate(360deg);
+}
+
+.loyalty-nav-label {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .loyalty-nav-label {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .loyalty-nav-label {
+    display: none;
+  }
 }
 
 .header-book-btn {

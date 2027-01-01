@@ -710,9 +710,6 @@
     document.body.classList.remove('is-loading');
     document.body.classList.add('is-ready');
     if (preloader) preloader.classList.add('is-done');
-    if (DB && !DB.hasGuestEntered()) {
-      window.setTimeout(() => openEntryGate(false), 320);
-    }
   }
 
   if (prefersReducedMotion || !preloader) {

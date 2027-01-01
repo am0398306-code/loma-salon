@@ -36,6 +36,18 @@
       gateBack: 'Back',
       gateInvalid: 'Invalid access code. Please check and try again.',
 
+      loyaltyCheckTitle: 'Check Free Haircut',
+      loyaltyCheckSub: 'Enter your WhatsApp number to see how many cuts are left for your free 6th cut',
+      loyaltyCheckBtn: 'Check Progress',
+      loyaltyCheckingBtn: 'Checking...',
+      loyaltyBookNowBtn: 'Book Your Free Cut Now',
+      ringSubDefault: 'cuts',
+      ringSubLeft: (rem) => `${rem} left`,
+      ringSubFree: 'FREE!',
+      loyaltyMsgZero: 'No haircuts recorded yet — 5 cuts left to unlock your free 6th haircut.',
+      loyaltyMsgProgress: (done, rem) => `You completed ${done} of 5 haircuts — only ${rem} left for your free 6th cut!`,
+      loyaltyMsgFree: 'Congratulations! You completed 5 haircuts — your next (6th) haircut is FREE (0 EGP)!',
+
       heroLine1: 'Haircuts,',
       heroLine2: 'fades &',
       heroLine3: 'beard care.',
@@ -151,6 +163,18 @@
       gateSubmit: 'دخول',
       gateBack: 'رجوع',
       gateInvalid: 'الكود غير صحيح، تأكد منه وحاول تاني.',
+
+      loyaltyCheckTitle: 'كشف الحلقات المجانية',
+      loyaltyCheckSub: 'ادخل رقم الواتساب عشان تعرف فاضلك كام حلقة على السادسة المجانية',
+      loyaltyCheckBtn: 'كشف الرصيد',
+      loyaltyCheckingBtn: 'جاري الكشف...',
+      loyaltyBookNowBtn: 'احجز حلاقتك المجانية دلوقتي',
+      ringSubDefault: 'حلقات',
+      ringSubLeft: (rem) => `فاضل ${rem}`,
+      ringSubFree: 'مجانية!',
+      loyaltyMsgZero: 'لسه مفيش حلقات مسجلة بالرقم ده — فاضلك 5 حلقات وتاخد السادسة مجاناً.',
+      loyaltyMsgProgress: (done, rem) => `حالق ${done} من 5 — فاضلك ${rem} حلقات بس وتاخد السادسة مجاناً!`,
+      loyaltyMsgFree: 'مبروك! كملت 5 حلقات — حلاقتك الجاية (السادسة) مجاناً (0 ج.م)!',
 
       heroLine1: 'حلاقة شعر،',
       heroLine2: 'تدريج،',
@@ -498,6 +522,144 @@
 
   if (openGateBtn) {
     openGateBtn.addEventListener('click', () => openEntryGate(false));
+  }
+
+  /* ------------------------------------------------------------------------
+     Guest Loyalty Progress Ring Checker Modal
+     ------------------------------------------------------------------------ */
+  const loyaltyCheckModal = document.getElementById('loyaltyCheckModal');
+  const openLoyaltyCheckBtn = document.getElementById('openLoyaltyCheckBtn');
+  const mobileLoyaltyCheckBtn = document.getElementById('mobileLoyaltyCheckBtn');
+  const closeLoyaltyCheckBtn = document.getElementById('closeLoyaltyCheck');
+  const loyaltyCheckForm = document.getElementById('loyaltyCheckForm');
+  const loyaltyPhoneInput = document.getElementById('loyaltyPhoneInput');
+  const loyaltyCheckError = document.getElementById('loyaltyCheckError');
+  const loyaltyCheckResult = document.getElementById('loyaltyCheckResult');
+  const loyaltyRingWrap = document.getElementById('loyaltyRingWrap');
+  const loyaltyRingFill = document.getElementById('loyaltyRingFill');
+  const loyaltyRingCount = document.getElementById('loyaltyRingCount');
+  const loyaltyRingSub = document.getElementById('loyaltyRingSub');
+  const loyaltyBookFreeBtn = document.getElementById('loyaltyBookFreeBtn');
+  const RING_CIRCUMFERENCE = 2 * Math.PI * 56; // 351.858
+
+  function setRingProgress(doneCount, isFree) {
+    if (!loyaltyRingFill) return;
+    const ratio = isFree ? 1 : clamp(doneCount / 5, 0, 1);
+    const offset = RING_CIRCUMFERENCE * (1 - ratio);
+    loyaltyRingFill.style.strokeDasharray = `${RING_CIRCUMFERENCE.toFixed(2)}`;
+    loyaltyRingFill.style.strokeDashoffset = `${offset.toFixed(2)}`;
+  }
+
+  function openLoyaltyModal() {
+    setMobileMenu(false);
+    if (!loyaltyCheckModal) return;
+    const dict = I18N[currentLang];
+    if (loyaltyCheckError) loyaltyCheckError.textContent = '';
+    if (loyaltyCheckResult) loyaltyCheckResult.textContent = dict.loyaltyCheckSub;
+    if (loyaltyRingCount) loyaltyRingCount.textContent = '0 / 5';
+    if (loyaltyRingSub) loyaltyRingSub.textContent = dict.ringSubDefault;
+    if (loyaltyBookFreeBtn) loyaltyBookFreeBtn.hidden = true;
+    loyaltyRingWrap?.classList.remove('is-spinning');
+    setRingProgress(0, false);
+
+    loyaltyCheckModal.classList.add('is-open');
+    loyaltyCheckModal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('drawer-open');
+    window.setTimeout(() => loyaltyPhoneInput?.focus(), 120);
+  }
+
+  function closeLoyaltyModal() {
+    if (!loyaltyCheckModal) return;
+    loyaltyCheckModal.classList.remove('is-open');
+    loyaltyCheckModal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('drawer-open');
+  }
+
+  if (openLoyaltyCheckBtn) openLoyaltyCheckBtn.addEventListener('click', openLoyaltyModal);
+  if (mobileLoyaltyCheckBtn) mobileLoyaltyCheckBtn.addEventListener('click', openLoyaltyModal);
+  if (closeLoyaltyCheckBtn) closeLoyaltyCheckBtn.addEventListener('click', closeLoyaltyModal);
+  if (loyaltyCheckModal) {
+    loyaltyCheckModal.addEventListener('click', (e) => {
+      if (e.target === loyaltyCheckModal) closeLoyaltyModal();
+    });
+  }
+
+  if (loyaltyBookFreeBtn) {
+    loyaltyBookFreeBtn.addEventListener('click', async () => {
+      const ph = loyaltyPhoneInput?.value.trim() || '';
+      closeLoyaltyModal();
+      await openBooking(null, null);
+      if (bookingPhoneInput && ph) {
+        bookingPhoneInput.value = ph;
+        refreshLoyaltyForPhone();
+      }
+    });
+  }
+
+  if (loyaltyCheckForm) {
+    loyaltyCheckForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!DB) return;
+      const dict = I18N[currentLang];
+      if (loyaltyCheckError) loyaltyCheckError.textContent = '';
+
+      const rawPhone = loyaltyPhoneInput?.value.trim() || '';
+      const digits = rawPhone.replace(/\D/g, '');
+      if (digits.length !== 11) {
+        if (loyaltyCheckError) loyaltyCheckError.textContent = dict.errInvalidPhone;
+        return;
+      }
+
+      const submitBtn = document.getElementById('loyaltyCheckSubmit');
+      const submitSpan = submitBtn?.querySelector('span');
+      if (submitBtn) submitBtn.disabled = true;
+      if (submitSpan) submitSpan.textContent = dict.loyaltyCheckingBtn;
+
+      // Reset arc & spin smoothly while fetching from Supabase
+      setRingProgress(0.22, false);
+      loyaltyRingWrap?.classList.add('is-spinning');
+
+      const [status] = await Promise.all([
+        DB.checkLoyaltyStatus(digits),
+        new Promise((r) => setTimeout(r, 700)),
+      ]);
+
+      loyaltyRingWrap?.classList.remove('is-spinning');
+      if (submitBtn) submitBtn.disabled = false;
+      if (submitSpan) submitSpan.textContent = dict.loyaltyCheckBtn;
+
+      const doneInCycle = status.isNextFree ? 5 : (status.completedCount % 6);
+      const remaining = Math.max(0, 5 - doneInCycle);
+
+      // Reset to 0 briefly then sweep smoothly clockwise to the exact limit!
+      setRingProgress(0, false);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setRingProgress(doneInCycle, status.isNextFree);
+        });
+      });
+
+      if (loyaltyRingCount) loyaltyRingCount.textContent = `${doneInCycle} / 5`;
+      if (loyaltyRingSub) {
+        loyaltyRingSub.textContent = status.isNextFree
+          ? dict.ringSubFree
+          : dict.ringSubLeft(remaining);
+      }
+
+      if (loyaltyCheckResult) {
+        if (status.isNextFree) {
+          loyaltyCheckResult.textContent = dict.loyaltyMsgFree;
+        } else if (doneInCycle === 0) {
+          loyaltyCheckResult.textContent = dict.loyaltyMsgZero;
+        } else {
+          loyaltyCheckResult.textContent = dict.loyaltyMsgProgress(doneInCycle, remaining);
+        }
+      }
+
+      if (loyaltyBookFreeBtn) {
+        loyaltyBookFreeBtn.hidden = !status.isNextFree;
+      }
+    });
   }
 
   if (mobileStaffLoginBtn) {
@@ -872,6 +1034,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeBooking();
+      closeLoyaltyModal();
       setMobileMenu(false);
     }
   });

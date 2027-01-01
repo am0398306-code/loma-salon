@@ -36,6 +36,7 @@
       gateBack: 'Back',
       gateInvalid: 'Invalid access code. Please check and try again.',
 
+      loyaltyNavLabel: 'Free Cut',
       loyaltyCheckTitle: 'Check Free Haircut',
       loyaltyCheckSub: 'Enter your WhatsApp number to see how many cuts are left for your free 6th cut',
       loyaltyCheckBtn: 'Check Progress',
@@ -164,6 +165,7 @@
       gateBack: 'رجوع',
       gateInvalid: 'الكود غير صحيح، تأكد منه وحاول تاني.',
 
+      loyaltyNavLabel: 'حلاقتك المجانية',
       loyaltyCheckTitle: 'كشف الحلقات المجانية',
       loyaltyCheckSub: 'ادخل رقم الواتساب عشان تعرف فاضلك كام حلقة على السادسة المجانية',
       loyaltyCheckBtn: 'كشف الرصيد',

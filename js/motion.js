@@ -119,6 +119,7 @@
       lblDate: 'Date',
       lblTime: 'Time',
       slotBookedTag: 'Booked',
+      slotDayOffTag: 'Day Off',
       lblName: 'Full Name',
       phName: 'Ahmed Tarek',
       lblPhone: 'Phone Number',
@@ -135,6 +136,7 @@
       errRateLimited: 'Maximum 3 active bookings per day for this phone number.',
       errNetwork: 'Connection issue. Please check your internet and try again.',
       errSlotTaken: (barberName) => `This time is already booked with ${barberName}. Please choose another time.`,
+      errBarberDayOff: (barberName) => `${barberName} is off on this date. Please choose another date or barber.`,
       errAllTaken: 'All barbers are booked at this time. Please choose another time.',
       successTitle: 'Appointment Confirmed',
       successNote: 'Al-Zarayir, next to Al-Huda Mosque, Suez. Please arrive 5 minutes before your time.',
@@ -249,6 +251,7 @@
       lblDate: 'اليوم',
       lblTime: 'الساعة',
       slotBookedTag: 'محجوز',
+      slotDayOffTag: 'إجازة',
       lblName: 'الاسم',
       phName: 'أحمد طارق',
       lblPhone: 'رقم الموبايل',
@@ -265,6 +268,7 @@
       errRateLimited: 'الحد الأقصى 3 حجوزات في نفس اليوم لنفس رقم الموبايل.',
       errNetwork: 'في مشكلة في الاتصال بالإنترنت. حاول تاني.',
       errSlotTaken: (barberName) => `الميعاد ده محجوز بالفعل عند ${barberName}، اختار ميعاد تاني.`,
+      errBarberDayOff: (barberName) => `${barberName} في إجازة اليوم ده، اختار يوم تاني أو حلاق تاني.`,
       errAllTaken: 'كل الحلاقين محجوزين في الساعة دي، اختار ميعاد تاني.',
       successTitle: 'تم تأكيد الحجز',
       successNote: 'العنوان: السويس — منطقة الزراير، جنب مسجد الهدى. يرجى الوصول قبل الميعاد بـ 5 دقايق.',
@@ -951,19 +955,22 @@
     bookingTimeSelect.innerHTML = '';
     let firstFreeValue = null;
 
+    const isDayOff = barberId !== 'any' && DB.isBarberDayOff && DB.isBarberDayOff(barberId, date);
+
     DB.TIME_SLOTS.forEach((slot) => {
       let taken = false;
       if (barberId === 'any') {
         taken = DB.BARBER_IDS.every((id) => DB.isSlotTaken(id, date, slot));
       } else {
-        taken = DB.isSlotTaken(barberId, date, slot);
+        taken = isDayOff || DB.isSlotTaken(barberId, date, slot);
       }
 
       const opt = document.createElement('option');
       opt.value = slot;
       opt.disabled = taken;
       const label12 = DB.formatTime12h ? DB.formatTime12h(slot) : slot;
-      opt.textContent = taken ? `${label12} — ${dict.slotBookedTag}` : label12;
+      const tag = isDayOff ? dict.slotDayOffTag : dict.slotBookedTag;
+      opt.textContent = taken ? `${label12} — ${tag}` : label12;
       bookingTimeSelect.appendChild(opt);
 
       if (!taken && !firstFreeValue) firstFreeValue = slot;
@@ -1094,6 +1101,10 @@
       if (!result.ok) {
         if (result.error === 'ALL_TAKEN') {
           if (bookingError) bookingError.textContent = dict.errAllTaken;
+        } else if (result.error === 'BARBER_DAY_OFF') {
+          const staff = DB.STAFF[result.barberId];
+          const bName = currentLang === 'ar' ? staff.nameAr : staff.nameEn;
+          if (bookingError) bookingError.textContent = dict.errBarberDayOff(bName);
         } else if (result.error === 'SLOT_TAKEN') {
           const staff = DB.STAFF[result.barberId];
           const bName = currentLang === 'ar' ? staff.nameAr : staff.nameEn;

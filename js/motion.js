@@ -99,6 +99,7 @@
       visitCta: 'Book Now',
       whatsappBtn: 'WhatsApp Salon',
       whatsappFab: 'WhatsApp',
+      locationFab: 'Location',
       whatsappDirect: 'Chat on WhatsApp',
 
       locTitle: 'Location',
@@ -228,6 +229,7 @@
       visitCta: 'احجز دلوقتي',
       whatsappBtn: 'واتساب المحل',
       whatsappFab: 'واتساب',
+      locationFab: 'الموقع',
       whatsappDirect: 'تواصل على واتساب',
 
       locTitle: 'العنوان',
@@ -274,8 +276,13 @@
     },
   };
 
+  function getAutoThemeByClock() {
+    const hour = new Date().getHours();
+    return hour >= 6 && hour < 18 ? 'light' : 'dark';
+  }
+
   let currentLang = localStorage.getItem('loma_v3_lang') || 'ar';
-  let currentTheme = localStorage.getItem('loma_v3_theme') || 'light';
+  let currentTheme = getAutoThemeByClock();
   let activeServiceIndex = 0;
 
   const yearEl = document.getElementById('currentYear');
@@ -409,13 +416,16 @@
      Theme & Language Controls
      ------------------------------------------------------------------------ */
   const langToggle = document.getElementById('langToggle');
-  const themeToggle = document.getElementById('themeToggle');
 
   function applyTheme(theme) {
     currentTheme = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', currentTheme);
-    localStorage.setItem('loma_v3_theme', currentTheme);
   }
+
+  function syncAutoTheme() {
+    applyTheme(getAutoThemeByClock());
+  }
+  window.setInterval(syncAutoTheme, 60000);
 
   function applyLanguage(lang) {
     currentLang = lang === 'en' ? 'en' : 'ar';
@@ -451,12 +461,6 @@
   if (langToggle) {
     langToggle.addEventListener('click', () => {
       applyLanguage(currentLang === 'ar' ? 'en' : 'ar');
-    });
-  }
-
-  if (themeToggle) {
-    themeToggle.addEventListener('click', () => {
-      applyTheme(currentTheme === 'light' ? 'dark' : 'light');
     });
   }
 

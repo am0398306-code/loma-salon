@@ -32,6 +32,19 @@
       tabBookings: "Today's Bookings",
       tabLoyalty: 'Loyalty (10+ Days)',
       tabServices: 'Edit Styles & Prices',
+      tabDaysOff: 'Barber Days Off',
+      dayOffBarberLbl: 'Select Barber',
+      dayOffDateLbl: 'Select Day Off Date',
+      dayOffSubmitBtn: 'Cancel & Lock Bookings',
+      dayOffConfirm: (bName, dt) => `Lock all bookings and cancel existing appointments for ${bName} on ${dt}?`,
+      dayOffDoneMsg: (bName, dt, cnt) => `Locked ${bName} on ${dt} — ${cnt} booking(s) cancelled.`,
+      dayOffCancelledTitle: (bName, dt, cnt) => `Cancelled Clients for ${bName} on ${dt} (${cnt})`,
+      dayOffNoClients: 'No clients had booked this barber on that date — the day is now locked for new bookings.',
+      dayOffApologyMsg: (dt, bName) => `نعتذر عن إلغاء حجزكم ليوم ${dt} لعدم تواجد ${bName}`,
+      activeDaysOffTitle: 'Currently Locked Days Off',
+      noActiveDaysOff: 'No upcoming barber days off right now.',
+      unlockDayBtn: 'Re-open Bookings',
+      unlockedMsg: 'Bookings re-opened for this barber.',
       lFilterInactive: 'Inactive 10+ Days',
       lFilterAll: 'All Clients',
       selectAllBtn: 'Select All',
@@ -106,6 +119,19 @@
       tabBookings: 'حجوزات اليوم',
       tabLoyalty: 'نظام الولاء (+10 أيام)',
       tabServices: 'تعديل الخدمات والأسعار',
+      tabDaysOff: 'إجازات الحلاقين',
+      dayOffBarberLbl: 'اختار الحلاق',
+      dayOffDateLbl: 'اختار يوم الإجازة',
+      dayOffSubmitBtn: 'إلغاء وقفل الحجوزات',
+      dayOffConfirm: (bName, dt) => `متأكد إنك عاوز تقفل الحجز وتلغي كل حجوزات ${bName} ليوم ${dt}؟`,
+      dayOffDoneMsg: (bName, dt, cnt) => `تم قفل حجوزات ${bName} ليوم ${dt} — عدد الحجوزات الملغية: ${cnt}`,
+      dayOffCancelledTitle: (bName, dt, cnt) => `العملاء اللي اتلغى حجزهم مع ${bName} يوم ${dt} (${cnt})`,
+      dayOffNoClients: 'مفيش عملاء كانوا حاجزين في اليوم ده — وتم قفل اليوم ضد أي حجز جديد.',
+      dayOffApologyMsg: (dt, bName) => `نعتذر عن إلغاء حجزكم ليوم ${dt} لعدم تواجد ${bName}`,
+      activeDaysOffTitle: 'الأيام المقفولة حالياً',
+      noActiveDaysOff: 'مفيش أيام إجازة مقفولة حالياً.',
+      unlockDayBtn: 'فتح الحجز تاني',
+      unlockedMsg: 'تم فتح الحجز تاني للحلاق ده.',
       lFilterInactive: 'غايبين +10 أيام',
       lFilterAll: 'كل العملاء',
       selectAllBtn: 'اختيار الكل',
@@ -175,6 +201,13 @@
   let selectedPhones = new Set();
   let bulkQueue = [];
   let bulkQueueIdx = 0;
+
+  // Barber Days Off state
+  let dayOffCancelledCache = [];
+  let dayOffContext = { barberId: '', date: '' };
+  let dayOffSelectedIds = new Set();
+  let dayOffBulkQueue = [];
+  let dayOffBulkIdx = 0;
 
   function clamp(v, min, max) { return Math.min(Math.max(v, min), max); }
   function bindLiquid(btn) {
@@ -289,23 +322,29 @@
   const tabBookings = document.getElementById('tabBookings');
   const tabLoyalty = document.getElementById('tabLoyalty');
   const tabServices = document.getElementById('tabServices');
+  const tabDaysOff = document.getElementById('tabDaysOff');
   const panelBookings = document.getElementById('panelBookings');
   const panelLoyalty = document.getElementById('panelLoyalty');
   const panelServices = document.getElementById('panelServices');
+  const panelDaysOff = document.getElementById('panelDaysOff');
 
   function switchTab(tab) {
     tabBookings?.classList.toggle('is-active', tab === 'bookings');
     tabLoyalty?.classList.toggle('is-active', tab === 'loyalty');
     tabServices?.classList.toggle('is-active', tab === 'services');
+    tabDaysOff?.classList.toggle('is-active', tab === 'daysoff');
     if (panelBookings) panelBookings.hidden = tab !== 'bookings';
     if (panelLoyalty) panelLoyalty.hidden = tab !== 'loyalty';
     if (panelServices) panelServices.hidden = tab !== 'services';
+    if (panelDaysOff) panelDaysOff.hidden = tab !== 'daysoff';
     if (tab === 'loyalty') loadAndRenderLoyalty();
+    if (tab === 'daysoff') loadAndRenderDaysOff();
   }
 
   tabBookings?.addEventListener('click', () => switchTab('bookings'));
   tabLoyalty?.addEventListener('click', () => switchTab('loyalty'));
   tabServices?.addEventListener('click', () => switchTab('services'));
+  tabDaysOff?.addEventListener('click', () => switchTab('daysoff'));
 
   document.querySelectorAll('#loyaltyFilters [data-lfilter]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -711,10 +750,286 @@
     });
   }
 
+  /* ------------------------------------------------------------------------
+     Panel 4: Barber Days Off (Cancel & Lock + Select All WhatsApp Apology)
+     ------------------------------------------------------------------------ */
+  const dayOffBarberSelect = document.getElementById('dayOffBarberSelect');
+  const dayOffDateInput = document.getElementById('dayOffDateInput');
+  const confirmDayOffBtn = document.getElementById('confirmDayOffBtn');
+  const dayOffToast = document.getElementById('dayOffToast');
+  const dayOffCancelledSection = document.getElementById('dayOffCancelledSection');
+  const dayOffCancelledHeading = document.getElementById('dayOffCancelledHeading');
+  const dayOffSelectAllBtn = document.getElementById('dayOffSelectAllBtn');
+  const dayOffSendSelectedBtn = document.getElementById('dayOffSendSelectedBtn');
+  const dayOffBulkStatus = document.getElementById('dayOffBulkStatus');
+  const dayOffCancelledList = document.getElementById('dayOffCancelledList');
+  const activeDaysOffList = document.getElementById('activeDaysOffList');
+
+  if (dayOffDateInput) {
+    const today = new Date();
+    const tomorrow = new Date(today.getTime() + 86400000);
+    const fmt = (d) => d.toISOString().split('T')[0];
+    dayOffDateInput.min = fmt(today);
+    dayOffDateInput.value = fmt(tomorrow);
+  }
+
+  function showDayOffToast(msg) {
+    if (!dayOffToast) return;
+    dayOffToast.textContent = msg;
+    window.setTimeout(() => {
+      if (dayOffToast.textContent === msg) dayOffToast.textContent = '';
+    }, 4500);
+  }
+
+  function updateDayOffToolbar() {
+    const dict = I18N[currentLang];
+    const items = dayOffCancelledCache;
+    const allSelected = items.length > 0 && items.every((c) => dayOffSelectedIds.has(c.id));
+
+    if (dayOffSelectAllBtn) {
+      dayOffSelectAllBtn.querySelector('span').textContent = allSelected ? dict.deselectAllBtn : dict.selectAllBtn;
+      dayOffSelectAllBtn.disabled = items.length === 0;
+    }
+
+    const selectedCount = items.filter((c) => dayOffSelectedIds.has(c.id)).length;
+    if (dayOffSendSelectedBtn) {
+      dayOffSendSelectedBtn.disabled = selectedCount === 0;
+      if (dayOffBulkQueue.length > 0 && dayOffBulkIdx < dayOffBulkQueue.length) {
+        const nextClient = dayOffBulkQueue[dayOffBulkIdx];
+        dayOffSendSelectedBtn.querySelector('span').textContent = dict.sendNextBtn(dayOffBulkIdx + 1, dayOffBulkQueue.length, nextClient.clientName);
+      } else {
+        dayOffSendSelectedBtn.querySelector('span').textContent = selectedCount > 0
+          ? `${dict.sendSelectedBtn} (${selectedCount})`
+          : dict.sendSelectedBtn;
+      }
+    }
+    if (dayOffBulkStatus && dayOffBulkQueue.length === 0) dayOffBulkStatus.textContent = '';
+  }
+
+  function renderDayOffCancelledList() {
+    if (!dayOffCancelledSection || !dayOffCancelledList) return;
+    if (!dayOffContext.barberId || !dayOffContext.date) {
+      dayOffCancelledSection.hidden = true;
+      return;
+    }
+
+    const dict = I18N[currentLang];
+    const isAr = currentLang === 'ar';
+    const staff = DB.STAFF[dayOffContext.barberId] || { nameAr: dayOffContext.barberId, nameEn: dayOffContext.barberId };
+    const barberNameDisplay = isAr ? staff.nameAr : staff.nameEn;
+    const apologyMsg = dict.dayOffApologyMsg(dayOffContext.date, staff.nameAr);
+
+    dayOffCancelledSection.hidden = false;
+    if (dayOffCancelledHeading) {
+      dayOffCancelledHeading.textContent = dict.dayOffCancelledTitle(barberNameDisplay, dayOffContext.date, dayOffCancelledCache.length);
+    }
+
+    dayOffCancelledList.innerHTML = '';
+
+    if (dayOffCancelledCache.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'inbox-empty';
+      empty.textContent = dict.dayOffNoClients;
+      dayOffCancelledList.appendChild(empty);
+      updateDayOffToolbar();
+      return;
+    }
+
+    dayOffCancelledCache.forEach((c) => {
+      const waDigits = cleanPhoneForWa(c.clientPhone);
+      const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(apologyMsg)}`;
+      const isChecked = dayOffSelectedIds.has(c.id);
+      const srvName = isAr ? c.serviceNameAr : c.serviceNameEn;
+      const timeLabel = DB.formatTime12h ? DB.formatTime12h(c.time) : c.time;
+
+      const card = document.createElement('article');
+      card.className = 'inbox-card';
+      card.innerHTML = `
+        <div class="inbox-card__top">
+          <div class="inbox-card__subject">
+            <input type="checkbox" class="loyalty-check" ${isChecked ? 'checked' : ''} aria-label="Select client" />
+            <span class="inbox-card__num" dir="ltr">${timeLabel}</span>
+            <h3 class="inbox-card__title" data-f="name"></h3>
+          </div>
+          <span class="inbox-card__status">${dict.statusCancelled}</span>
+        </div>
+        <div class="inbox-card__body">
+          <div class="inbox-field">
+            <span class="inbox-field__label">${dict.lblPhone}</span>
+            <a class="inbox-field__val" dir="ltr" data-f="phone"></a>
+          </div>
+          <div class="inbox-field">
+            <span class="inbox-field__label">${dict.lblService}</span>
+            <span class="inbox-field__val" data-f="service"></span>
+          </div>
+          <div class="inbox-field">
+            <span class="inbox-field__label">${dict.lblDate}</span>
+            <span class="inbox-field__val" dir="ltr">${dayOffContext.date}</span>
+          </div>
+        </div>
+        <div class="inbox-card__foot">
+          <span class="inbox-card__time" data-f="msgPreview"></span>
+          <div class="inbox-card__btns">
+            ${waDigits ? `<a class="btn btn--primary btn--sm" target="_blank" rel="noopener noreferrer" href="${waUrl}"><span>${dict.lSendWa}</span></a>` : ''}
+          </div>
+        </div>
+      `;
+
+      card.querySelector('[data-f="name"]').textContent = c.clientName;
+      const ph = card.querySelector('[data-f="phone"]');
+      ph.textContent = c.clientPhone;
+      ph.href = `tel:${c.clientPhone}`;
+      card.querySelector('[data-f="service"]').textContent = srvName || '';
+      card.querySelector('[data-f="msgPreview"]').textContent = apologyMsg;
+
+      const chk = card.querySelector('.loyalty-check');
+      chk.addEventListener('change', () => {
+        dayOffBulkQueue = [];
+        dayOffBulkIdx = 0;
+        if (chk.checked) dayOffSelectedIds.add(c.id);
+        else dayOffSelectedIds.delete(c.id);
+        updateDayOffToolbar();
+      });
+
+      card.querySelectorAll('.btn').forEach(bindLiquid);
+      dayOffCancelledList.appendChild(card);
+    });
+
+    updateDayOffToolbar();
+  }
+
+  if (dayOffSelectAllBtn) {
+    dayOffSelectAllBtn.addEventListener('click', () => {
+      const items = dayOffCancelledCache;
+      const allSelected = items.length > 0 && items.every((c) => dayOffSelectedIds.has(c.id));
+      dayOffBulkQueue = [];
+      dayOffBulkIdx = 0;
+      if (allSelected) {
+        dayOffSelectedIds.clear();
+      } else {
+        items.forEach((c) => dayOffSelectedIds.add(c.id));
+      }
+      renderDayOffCancelledList();
+    });
+  }
+
+  if (dayOffSendSelectedBtn) {
+    dayOffSendSelectedBtn.addEventListener('click', () => {
+      const dict = I18N[currentLang];
+      const items = dayOffCancelledCache.filter((c) => dayOffSelectedIds.has(c.id));
+      if (items.length === 0) return;
+
+      if (dayOffBulkQueue.length === 0 || dayOffBulkIdx >= dayOffBulkQueue.length) {
+        dayOffBulkQueue = items.slice();
+        dayOffBulkIdx = 0;
+      }
+
+      const staff = DB.STAFF[dayOffContext.barberId] || { nameAr: dayOffContext.barberId };
+      const apologyMsg = dict.dayOffApologyMsg(dayOffContext.date, staff.nameAr);
+      const target = dayOffBulkQueue[dayOffBulkIdx];
+      const waDigits = cleanPhoneForWa(target.clientPhone);
+      const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(apologyMsg)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+
+      dayOffBulkIdx += 1;
+      if (dayOffBulkIdx >= dayOffBulkQueue.length) {
+        dayOffBulkQueue = [];
+        dayOffBulkIdx = 0;
+        if (dayOffBulkStatus) dayOffBulkStatus.textContent = dict.bulkDoneMsg;
+      }
+      updateDayOffToolbar();
+    });
+  }
+
+  if (confirmDayOffBtn) {
+    confirmDayOffBtn.addEventListener('click', async () => {
+      const dict = I18N[currentLang];
+      const isAr = currentLang === 'ar';
+      const barberId = dayOffBarberSelect?.value || 'islam';
+      const date = dayOffDateInput?.value || '';
+      if (!date) return;
+
+      const staff = DB.STAFF[barberId] || { nameAr: barberId, nameEn: barberId };
+      const bName = isAr ? staff.nameAr : staff.nameEn;
+      if (!window.confirm(dict.dayOffConfirm(bName, date))) return;
+
+      confirmDayOffBtn.disabled = true;
+      const res = await DB.setBarberDayOff(barberId, date);
+      confirmDayOffBtn.disabled = false;
+
+      if (res.ok) {
+        dayOffContext = { barberId, date };
+        dayOffCancelledCache = res.cancelledClients || [];
+        dayOffSelectedIds = new Set(dayOffCancelledCache.map((c) => c.id));
+        dayOffBulkQueue = [];
+        dayOffBulkIdx = 0;
+        showDayOffToast(dict.dayOffDoneMsg(bName, date, dayOffCancelledCache.length));
+        renderDayOffCancelledList();
+        renderActiveDaysOff();
+        renderBookings();
+      }
+    });
+  }
+
+  async function loadAndRenderDaysOff() {
+    if (!isManager()) return;
+    await DB.fetchBarberDaysOff();
+    renderActiveDaysOff();
+    renderDayOffCancelledList();
+  }
+
+  function renderActiveDaysOff() {
+    if (!activeDaysOffList) return;
+    const dict = I18N[currentLang];
+    const isAr = currentLang === 'ar';
+    const list = DB.getBarberDaysOff ? DB.getBarberDaysOff() : [];
+    activeDaysOffList.innerHTML = '';
+
+    if (list.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'inbox-empty';
+      empty.textContent = dict.noActiveDaysOff;
+      activeDaysOffList.appendChild(empty);
+      return;
+    }
+
+    list.forEach((item) => {
+      const staff = DB.STAFF[item.barberId] || { nameAr: item.barberId, nameEn: item.barberId };
+      const bName = isAr ? staff.nameAr : staff.nameEn;
+
+      const card = document.createElement('article');
+      card.className = 'inbox-card';
+      card.innerHTML = `
+        <div class="inbox-card__top">
+          <div class="inbox-card__subject">
+            <span class="inbox-card__num" dir="ltr">${item.offDate}</span>
+            <h3 class="inbox-card__title" data-f="barber"></h3>
+          </div>
+          <button type="button" class="btn btn--outline btn--sm" data-unlock><span>${dict.unlockDayBtn}</span></button>
+        </div>
+      `;
+      card.querySelector('[data-f="barber"]').textContent = bName;
+      const unlockBtn = card.querySelector('[data-unlock]');
+      unlockBtn.addEventListener('click', async () => {
+        unlockBtn.disabled = true;
+        const ok = await DB.removeBarberDayOff(item.barberId, item.offDate);
+        if (ok) {
+          showDayOffToast(dict.unlockedMsg);
+          renderActiveDaysOff();
+        } else {
+          unlockBtn.disabled = false;
+        }
+      });
+      bindLiquid(unlockBtn);
+      activeDaysOffList.appendChild(card);
+    });
+  }
+
   function renderAll() {
     renderBookings();
     renderServicesEditor();
     loadAndRenderLoyalty();
+    loadAndRenderDaysOff();
   }
 
   DB.subscribe((type) => {

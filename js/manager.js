@@ -67,6 +67,11 @@
       filterIslam: 'Islam Salah (Loma)',
       filterOmar: 'Omar Hany',
       filterMohamed: 'Mohamed Elshahat',
+      dateFilterBtn: 'Filter',
+      dateFilterReset: 'Back to Today',
+      dateFilterActive: (dt, cnt) => `Showing all bookings & statuses for ${dt} (${cnt})`,
+      dateFilterLoading: 'Loading bookings...',
+      emptyForDate: (dt) => `No bookings recorded on ${dt}.`,
       emptyInbox: 'No bookings for today yet.',
       bookingNum: (barberShort, n) => `${barberShort} #${n}`,
       subjectTpl: (client, service) => `New Booking — ${client} (${service})`,
@@ -154,6 +159,11 @@
       filterIslam: 'إسلام صلاح (لوما)',
       filterOmar: 'عمر هاني',
       filterMohamed: 'محمد الشحات',
+      dateFilterBtn: 'الفلتر',
+      dateFilterReset: 'الرجوع لليوم',
+      dateFilterActive: (dt, cnt) => `عرض كل حجوزات وحالات يوم ${dt} (${cnt})`,
+      dateFilterLoading: 'جاري تحميل حجوزات اليوم...',
+      emptyForDate: (dt) => `مفيش حجوزات مسجلة في يوم ${dt}.`,
       emptyInbox: 'مفيش حجوزات لليوم حالياً.',
       bookingNum: (barberShort, n) => `${barberShort} #${n}`,
       subjectTpl: (client, service) => `رسالة حجز — ${client} (${service})`,
@@ -196,6 +206,8 @@
   let currentLang = localStorage.getItem('loma_v3_lang') || 'ar';
   let currentTheme = getAutoThemeByClock();
   let activeFilter = 'all';
+  let filteredDate = '';
+  let filteredDateBookings = [];
   let activeLoyaltyFilter = 'inactive10';
   let loyaltyCache = [];
   let selectedPhones = new Set();
@@ -522,6 +534,53 @@
     updateLoyaltyToolbar();
   }
 
+  // Calendar Date Filter (any past, present, or future date with all statuses)
+  const mgrDateFilterBtn = document.getElementById('mgrDateFilterBtn');
+  const mgrDateFilterBar = document.getElementById('mgrDateFilterBar');
+  const mgrDateFilterInput = document.getElementById('mgrDateFilterInput');
+  const mgrDateResetBtn = document.getElementById('mgrDateResetBtn');
+  const mgrDateFilterStatus = document.getElementById('mgrDateFilterStatus');
+
+  async function loadFilteredDate(dateStr) {
+    if (!dateStr) return;
+    filteredDate = dateStr;
+    if (mgrDateFilterStatus) mgrDateFilterStatus.textContent = I18N[currentLang].dateFilterLoading;
+    filteredDateBookings = await DB.fetchManagerBookingsByDate(dateStr);
+    renderBookings();
+  }
+
+  if (mgrDateFilterBtn) {
+    mgrDateFilterBtn.addEventListener('click', () => {
+      if (!mgrDateFilterBar) return;
+      const opening = mgrDateFilterBar.hidden;
+      mgrDateFilterBar.hidden = !opening;
+      if (opening && mgrDateFilterInput) {
+        if (!mgrDateFilterInput.value) {
+          mgrDateFilterInput.value = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+        }
+        mgrDateFilterInput.focus();
+        try { mgrDateFilterInput.showPicker?.(); } catch (_) {}
+      }
+    });
+  }
+
+  if (mgrDateFilterInput) {
+    mgrDateFilterInput.addEventListener('change', () => {
+      if (mgrDateFilterInput.value) loadFilteredDate(mgrDateFilterInput.value);
+    });
+  }
+
+  if (mgrDateResetBtn) {
+    mgrDateResetBtn.addEventListener('click', () => {
+      filteredDate = '';
+      filteredDateBookings = [];
+      if (mgrDateFilterInput) mgrDateFilterInput.value = '';
+      if (mgrDateFilterStatus) mgrDateFilterStatus.textContent = '';
+      if (mgrDateFilterBar) mgrDateFilterBar.hidden = true;
+      renderBookings();
+    });
+  }
+
   // Barber Filter Pills
   document.querySelectorAll('#barberFilters [data-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -541,15 +600,28 @@
   function renderBookings() {
     const dict = I18N[currentLang];
     const isAr = currentLang === 'ar';
-    // Hide completed & cancelled bookings from Today's active queue while preserving time-ordered #s!
-    const allBookings = DB.getBookings().filter((b) => b.status !== 'completed' && b.status !== 'cancelled');
+    const isDateFiltered = Boolean(filteredDate);
+
+    // When a specific date is chosen via the Filter calendar, show ALL bookings & their statuses (confirmed/completed/cancelled).
+    // In normal Today view, hide completed & cancelled bookings while keeping time-ordered #s!
+    const allBookings = isDateFiltered
+      ? filteredDateBookings.slice()
+      : DB.getBookings().filter((b) => b.status !== 'completed' && b.status !== 'cancelled');
+
     const filtered = activeFilter === 'all'
       ? allBookings
       : allBookings.filter((b) => b.barberId === activeFilter);
 
     const todayCairo = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
     const subEl = document.getElementById('mgrSubtitle');
-    if (subEl) subEl.textContent = dict.mgrSub(allBookings.length, todayCairo);
+    if (subEl) {
+      subEl.textContent = isDateFiltered
+        ? dict.dateFilterActive(filteredDate, allBookings.length)
+        : dict.mgrSub(allBookings.length, todayCairo);
+    }
+    if (mgrDateFilterStatus && isDateFiltered) {
+      mgrDateFilterStatus.textContent = dict.dateFilterActive(filteredDate, allBookings.length);
+    }
 
     const listEl = document.getElementById('mgrInboxList');
     if (!listEl) return;
@@ -558,7 +630,7 @@
     if (filtered.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'inbox-empty';
-      empty.textContent = dict.emptyInbox;
+      empty.textContent = isDateFiltered ? dict.emptyForDate(filteredDate) : dict.emptyInbox;
       listEl.appendChild(empty);
       return;
     }
@@ -635,7 +707,8 @@
         btn.addEventListener('click', async () => {
           btn.disabled = true;
           await DB.updateBookingStatus(bk.id, btn.dataset.action);
-          renderBookings();
+          if (filteredDate) await loadFilteredDate(filteredDate);
+          else renderBookings();
         });
       });
       card.querySelectorAll('.btn').forEach(bindLiquid);

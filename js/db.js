@@ -546,6 +546,25 @@
     }));
   }
 
+  async function fetchManagerBookingsByDate(date) {
+    const code = getSessionCode();
+    if (!code || !date) return [];
+    try {
+      const res = await sbRpc('manager_get_bookings_by_date', {
+        p_code: code,
+        p_date: date,
+      });
+      if (res.ok && Array.isArray(res.data)) {
+        return assignTimeQueueNumbers(res.data.map(mapBookingFromRow))
+          .sort((a, b) => {
+            const diff = parseTimeMinutes(a.time) - parseTimeMinutes(b.time);
+            return diff !== 0 ? diff : (a.createdAt - b.createdAt);
+          });
+      }
+    } catch (_) {}
+    return [];
+  }
+
   function getBookings() {
     return assignTimeQueueNumbers(staffBookingsCache)
       .sort((a, b) => {
@@ -745,6 +764,7 @@
     addService,
     deleteService,
     clearAllTestClients,
+    fetchManagerBookingsByDate,
     getBookings,
     getBookingsByBarber,
     isSlotTaken,

@@ -265,10 +265,85 @@
     return false;
   }
 
+  let barberDaysOffCache = [];
+  let barberDaysOffSet = new Set();
+
+  async function fetchBarberDaysOff() {
+    try {
+      const res = await sbRpc('get_barber_days_off', {});
+      if (res.ok && Array.isArray(res.data)) {
+        barberDaysOffCache = res.data.map((r) => ({
+          barberId: r.barber_id,
+          offDate: r.off_date,
+        }));
+        barberDaysOffSet = new Set(barberDaysOffCache.map((d) => `${d.barberId}|${d.offDate}`));
+        notifyChange('days_off');
+        return barberDaysOffCache.slice();
+      }
+    } catch (_) {}
+    return barberDaysOffCache.slice();
+  }
+
+  function isBarberDayOff(barberId, date) {
+    if (!barberId || !date) return false;
+    return barberDaysOffSet.has(`${barberId}|${date}`);
+  }
+
+  function getBarberDaysOff() {
+    return barberDaysOffCache.slice();
+  }
+
+  async function setBarberDayOff(barberId, date) {
+    const code = getSessionCode();
+    if (!code || !barberId || !date) return { ok: false, cancelledClients: [] };
+    try {
+      const res = await sbRpc('manager_set_barber_day_off', {
+        p_code: code,
+        p_barber_id: barberId,
+        p_date: date,
+      });
+      if (!res.ok) return { ok: false, cancelledClients: [] };
+      const cancelledClients = Array.isArray(res.data)
+        ? res.data.map((r) => ({
+            id: r.id,
+            clientName: r.client_name,
+            clientPhone: r.client_phone,
+            time: r.booking_time,
+            serviceNameAr: r.service_name_ar,
+            serviceNameEn: r.service_name_en,
+          }))
+        : [];
+      await Promise.all([fetchBarberDaysOff(), syncStaffBookings()]);
+      return { ok: true, cancelledClients };
+    } catch (_) {
+      return { ok: false, cancelledClients: [] };
+    }
+  }
+
+  async function removeBarberDayOff(barberId, date) {
+    const code = getSessionCode();
+    if (!code || !barberId || !date) return false;
+    try {
+      const res = await sbRpc('manager_remove_barber_day_off', {
+        p_code: code,
+        p_barber_id: barberId,
+        p_date: date,
+      });
+      if (res.ok && res.data === true) {
+        await fetchBarberDaysOff();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   async function fetchBookedSlots(date) {
     if (!date) return;
     try {
-      const res = await sbRpc('get_booked_slots', { p_date: date });
+      const [res] = await Promise.all([
+        sbRpc('get_booked_slots', { p_date: date }),
+        fetchBarberDaysOff(),
+      ]);
       if (res.ok && Array.isArray(res.data)) {
         const set = new Set();
         res.data.forEach((row) => set.add(`${row.barber_id}|${row.booking_time}`));
@@ -345,6 +420,10 @@
         if (res.status === 409 || code === '23505') {
           await fetchBookedSlots(date);
           return { ok: false, error: 'SLOT_TAKEN', barberId };
+        }
+        if (msg.includes('BARBER_DAY_OFF')) {
+          await fetchBookedSlots(date);
+          return { ok: false, error: 'BARBER_DAY_OFF', barberId };
         }
         if (msg.includes('ALL_TAKEN')) {
           await fetchBookedSlots(date);
@@ -654,6 +733,11 @@
     syncServices,
     syncStaffBookings,
     fetchBookedSlots,
+    fetchBarberDaysOff,
+    isBarberDayOff,
+    getBarberDaysOff,
+    setBarberDayOff,
+    removeBarberDayOff,
     checkLoyaltyStatus,
     fetchManagerLoyalty,
     getServices,

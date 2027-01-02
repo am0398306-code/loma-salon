@@ -439,6 +439,11 @@
 
     if (langToggle) langToggle.textContent = dict.langBtn;
 
+    const heroImg = document.querySelector('.hero__img');
+    if (heroImg) {
+      heroImg.setAttribute('src', isAr ? 'assets/images/hero-light.jpg' : 'assets/images/hero-light-en.jpg');
+    }
+
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const key = el.getAttribute('data-i18n');
       if (dict[key] !== undefined && typeof dict[key] === 'string') {

@@ -87,12 +87,29 @@
 
       <!-- Panel 1: All Barbers' Bookings -->
       <section id="panelBookings">
-        <div class="portal-tabs" id="barberFilters">
+        <div class="portal-tabs" id="barberFilters" style="align-items: center;">
           <button type="button" class="portal-tab is-active" data-filter="all" data-i18n="filterAll">الكل</button>
           <button type="button" class="portal-tab" data-filter="islam" data-i18n="filterIslam">إسلام صلاح (لوما)</button>
           <button type="button" class="portal-tab" data-filter="omar" data-i18n="filterOmar">عمر هاني</button>
           <button type="button" class="portal-tab" data-filter="mohamed" data-i18n="filterMohamed">محمد الشحات</button>
+          <button type="button" class="btn btn--outline btn--sm" id="mgrDateFilterBtn" style="gap: 8px; margin-inline-start: auto;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span data-i18n="dateFilterBtn">الفلتر</span>
+          </button>
         </div>
+
+        <!-- Expandable Calendar Date Filter Bar -->
+        <div class="loyalty-toolbar" id="mgrDateFilterBar" hidden style="margin-bottom: 18px;">
+          <input type="date" id="mgrDateFilterInput" dir="ltr" style="padding: 9px 14px; border-radius: 999px; border: 1px solid var(--surface-border); background: var(--drawer-input-bg); color: var(--surface-text); font-size: 14px;" />
+          <button type="button" class="btn btn--outline btn--sm" id="mgrDateResetBtn"><span data-i18n="dateFilterReset">الرجوع لليوم</span></button>
+          <span class="mgr-toast" id="mgrDateFilterStatus" aria-live="polite"></span>
+        </div>
+
         <div class="inbox-list" id="mgrInboxList"></div>
       </section>
 

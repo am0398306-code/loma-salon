@@ -79,8 +79,13 @@
     },
   };
 
+  function getAutoThemeByClock() {
+    const hour = new Date().getHours();
+    return hour >= 6 && hour < 18 ? 'light' : 'dark';
+  }
+
   let currentLang = localStorage.getItem('loma_v3_lang') || 'ar';
-  let currentTheme = localStorage.getItem('loma_v3_theme') || 'light';
+  let currentTheme = getAutoThemeByClock();
 
   const params = new URLSearchParams(window.location.search);
   const requestedStaffId = params.get('staff');
@@ -149,14 +154,13 @@
   }
 
   const langToggle = document.getElementById('langToggle');
-  const themeToggle = document.getElementById('themeToggle');
   const logoutBtn = document.getElementById('logoutBtn');
 
   function applyTheme(theme) {
     currentTheme = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', currentTheme);
-    localStorage.setItem('loma_v3_theme', currentTheme);
   }
+  window.setInterval(() => applyTheme(getAutoThemeByClock()), 60000);
 
   function applyLanguage(lang) {
     currentLang = lang === 'en' ? 'en' : 'ar';
@@ -176,7 +180,6 @@
   }
 
   if (langToggle) langToggle.addEventListener('click', () => applyLanguage(currentLang === 'ar' ? 'en' : 'ar'));
-  if (themeToggle) themeToggle.addEventListener('click', () => applyTheme(currentTheme === 'light' ? 'dark' : 'light'));
   if (logoutBtn) {
     logoutBtn.addEventListener('click', () => {
       DB.clearStaffSession();
@@ -201,7 +204,9 @@
     const isAr = currentLang === 'ar';
     const barber = DB.STAFF[activeBarberId];
     const barberName = isAr ? barber.nameAr : barber.nameEn;
-    const bookings = DB.getBookingsByBarber(activeBarberId);
+    // Hide completed & cancelled bookings from Today's active queue while preserving time-ordered #s!
+    const bookings = DB.getBookingsByBarber(activeBarberId)
+      .filter((b) => b.status !== 'completed' && b.status !== 'cancelled');
 
     const titleEl = document.getElementById('barberPageTitle');
     const subEl = document.getElementById('barberPageSub');

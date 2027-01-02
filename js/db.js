@@ -431,14 +431,56 @@
     return false;
   }
 
+  function parseTimeMinutes(t) {
+    const parts = String(t || '').split(':');
+    const h = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10) || 0;
+    return (isNaN(h) ? 99 : h) * 60 + m;
+  }
+
+  function assignTimeQueueNumbers(list) {
+    // Sort non-cancelled bookings per barber+date chronologically by time slot
+    // (including completed ones so hiding completed clients never shifts remaining #s!)
+    const groups = new Map();
+    list.forEach((b) => {
+      if (b.status === 'cancelled') return;
+      const key = `${b.barberId}|${b.date}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(b);
+    });
+
+    const rankById = new Map();
+    groups.forEach((items) => {
+      items
+        .sort((a, b) => {
+          const diff = parseTimeMinutes(a.time) - parseTimeMinutes(b.time);
+          return diff !== 0 ? diff : (a.createdAt - b.createdAt);
+        })
+        .forEach((item, idx) => {
+          rankById.set(item.id, idx + 1);
+        });
+    });
+
+    return list.map((b) => ({
+      ...b,
+      barberBookingNumber: rankById.has(b.id) ? rankById.get(b.id) : b.barberBookingNumber,
+    }));
+  }
+
   function getBookings() {
-    return staffBookingsCache.slice();
+    return assignTimeQueueNumbers(staffBookingsCache)
+      .sort((a, b) => {
+        const diff = parseTimeMinutes(a.time) - parseTimeMinutes(b.time);
+        return diff !== 0 ? diff : (a.createdAt - b.createdAt);
+      });
   }
 
   function getBookingsByBarber(barberId) {
-    return staffBookingsCache
-      .filter((b) => b.barberId === barberId)
-      .sort((a, b) => b.createdAt - a.createdAt);
+    return assignTimeQueueNumbers(staffBookingsCache.filter((b) => b.barberId === barberId))
+      .sort((a, b) => {
+        const diff = parseTimeMinutes(a.time) - parseTimeMinutes(b.time);
+        return diff !== 0 ? diff : (a.createdAt - b.createdAt);
+      });
   }
 
   async function updateBookingStatus(bookingId, status) {

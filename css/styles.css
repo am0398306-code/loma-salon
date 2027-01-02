@@ -1711,8 +1711,12 @@ html[dir="rtl"] .booking-success h3 {
     height: 32px;
   }
 
-  .brand__text {
-    display: none;
+  .brand__text,
+  html[dir="rtl"] .brand__text {
+    display: inline-block;
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
   }
 
   /* Mobile Hero: align bottom with clean readable veil over bright photo */

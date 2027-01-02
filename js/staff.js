@@ -34,8 +34,13 @@
     },
   };
 
+  function getAutoThemeByClock() {
+    const hour = new Date().getHours();
+    return hour >= 6 && hour < 18 ? 'light' : 'dark';
+  }
+
   let currentLang = localStorage.getItem('loma_v3_lang') || 'ar';
-  let currentTheme = localStorage.getItem('loma_v3_theme') || 'light';
+  let currentTheme = getAutoThemeByClock();
 
   // If already logged in this session, redirect directly to their dashboard
   const existing = DB.getStaffSession();
@@ -67,13 +72,12 @@
   }
 
   const langToggle = document.getElementById('langToggle');
-  const themeToggle = document.getElementById('themeToggle');
 
   function applyTheme(theme) {
     currentTheme = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', currentTheme);
-    localStorage.setItem('loma_v3_theme', currentTheme);
   }
+  window.setInterval(() => applyTheme(getAutoThemeByClock()), 60000);
 
   function applyLanguage(lang) {
     currentLang = lang === 'en' ? 'en' : 'ar';
@@ -90,7 +94,6 @@
   }
 
   if (langToggle) langToggle.addEventListener('click', () => applyLanguage(currentLang === 'ar' ? 'en' : 'ar'));
-  if (themeToggle) themeToggle.addEventListener('click', () => applyTheme(currentTheme === 'light' ? 'dark' : 'light'));
 
   const form = document.getElementById('staffLoginForm');
   const codeInput = document.getElementById('staffCodeInput');

@@ -77,11 +77,12 @@
         </div>
       </div>
 
-      <!-- Main Tabs: All Bookings | Loyalty (10+ Days) | Edit Services & Prices -->
+      <!-- Main Tabs: All Bookings | Loyalty (10+ Days) | Edit Services | Barber Days Off -->
       <div class="portal-tabs" role="tablist">
         <button type="button" class="portal-tab is-active" id="tabBookings" role="tab" aria-selected="true" data-i18n="tabBookings">كل الحجوزات</button>
         <button type="button" class="portal-tab" id="tabLoyalty" role="tab" aria-selected="false" data-i18n="tabLoyalty">نظام الولاء (+10 أيام)</button>
         <button type="button" class="portal-tab" id="tabServices" role="tab" aria-selected="false" data-i18n="tabServices">تعديل الخدمات والأسعار</button>
+        <button type="button" class="portal-tab" id="tabDaysOff" role="tab" aria-selected="false" data-i18n="tabDaysOff">إجازات الحلاقين</button>
       </div>
 
       <!-- Panel 1: All Barbers' Bookings -->
@@ -116,6 +117,47 @@
           <span class="mgr-toast" id="mgrToast" aria-live="polite"></span>
         </div>
         <div class="mgr-services-grid" id="mgrServicesList"></div>
+      </section>
+
+      <!-- Panel 4: Barber Days Off (Cancel & Lock Bookings + Bulk WhatsApp Apology) -->
+      <section id="panelDaysOff" hidden>
+        <div class="mgr-service-card" style="margin-bottom: 24px;">
+          <div class="mgr-service-grid">
+            <div class="form-group">
+              <label for="dayOffBarberSelect" data-i18n="dayOffBarberLbl">اختار الحلاق</label>
+              <select id="dayOffBarberSelect">
+                <option value="islam" data-i18n="filterIslam">إسلام صلاح (لوما)</option>
+                <option value="omar" data-i18n="filterOmar">عمر هاني</option>
+                <option value="mohamed" data-i18n="filterMohamed">محمد الشحات</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="dayOffDateInput" data-i18n="dayOffDateLbl">اختار يوم الإجازة</label>
+              <input type="date" id="dayOffDateInput" dir="ltr" />
+            </div>
+          </div>
+          <div class="mgr-service-actions" style="margin-top: 16px;">
+            <button type="button" class="btn btn--primary btn--sm" id="confirmDayOffBtn"><span data-i18n="dayOffSubmitBtn">إلغاء وقفل الحجوزات</span></button>
+            <span class="mgr-toast" id="dayOffToast" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <!-- Cancelled Clients List (Appears right after cancelling & locking a day) -->
+        <div id="dayOffCancelledSection" hidden style="margin-bottom: 28px;">
+          <h2 class="inbox-card__title" id="dayOffCancelledHeading" style="margin-bottom: 14px;"></h2>
+          <div class="loyalty-toolbar" id="dayOffToolbar">
+            <button type="button" class="btn btn--outline btn--sm" id="dayOffSelectAllBtn"><span data-i18n="selectAllBtn">اختيار الكل</span></button>
+            <button type="button" class="btn btn--primary btn--sm" id="dayOffSendSelectedBtn" disabled><span data-i18n="sendSelectedBtn">إرسال رسالة واتساب للمحددين</span></button>
+            <span class="mgr-toast" id="dayOffBulkStatus" aria-live="polite"></span>
+          </div>
+          <div class="inbox-list" id="dayOffCancelledList"></div>
+        </div>
+
+        <!-- Active Locked Days Off -->
+        <div>
+          <h2 class="inbox-card__title" data-i18n="activeDaysOffTitle" style="margin-bottom: 14px;">الأيام المقفولة حالياً</h2>
+          <div class="inbox-list" id="activeDaysOffList"></div>
+        </div>
       </section>
     </div>
   </main>
